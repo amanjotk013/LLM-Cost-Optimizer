@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "gen:pricing-sources": "node scripts/generate-pricing-sources.mjs"
   },
   "dependencies": {
     "next": "16.5.2",
