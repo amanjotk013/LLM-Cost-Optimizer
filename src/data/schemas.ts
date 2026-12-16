@@ -66,6 +66,44 @@ export const PricingFileSchema = z.object({
   ),
 });
 
+export const TaskTypeIdSchema = z.enum([
+  "classification_extraction",
+  "summarization_rag",
+  "support_chat",
+  "coding_debugging",
+  "complex_reasoning",
+  "agentic_tool_use",
+]);
+
+export const TaskTypeSchema = z.object({
+  id: TaskTypeIdSchema,
+  label: z.string().min(1),
+  description: z.string().min(1),
+  min_full_downgrade_tier: CapabilityTierSchema,
+  routing_fast_tier: CapabilityTierSchema,
+  routing_fast_share: z.number().min(0).max(1),
+});
+
+export const TierPlacementSchema = z.object({
+  task_type: TaskTypeIdSchema,
+  tier: CapabilityTierSchema,
+  primary_model_id: z.string().min(1),
+  candidate_model_ids: z.array(z.string().min(1)).min(1),
+  source_url: z.string().url(),
+  checked_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  judgment: z.string().min(1),
+});
+
+export const TiersFileSchema = z.object({
+  checked_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  task_types: z.array(TaskTypeSchema).length(6),
+  placements: z.array(TierPlacementSchema).length(18),
+});
+
 export type Provider = z.infer<typeof ProviderSchema>;
 export type ModelEntry = z.infer<typeof ModelEntrySchema>;
 export type PriceEntry = z.infer<typeof PriceEntrySchema>;
+export type CapabilityTier = z.infer<typeof CapabilityTierSchema>;
+export type TaskTypeId = z.infer<typeof TaskTypeIdSchema>;
+export type TaskTypeConfig = z.infer<typeof TaskTypeSchema>;
+export type TierPlacement = z.infer<typeof TierPlacementSchema>;

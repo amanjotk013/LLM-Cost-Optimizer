@@ -1,0 +1,275 @@
+{
+  "checked_on": "2026-12-16",
+  "task_types": [
+    {
+      "id": "classification_extraction",
+      "label": "Classification & Structured Extraction",
+      "description": "Intent routing, sentiment tagging, PII redaction, and schema-constrained JSON extraction from bounded inputs.",
+      "min_full_downgrade_tier": "cheap",
+      "routing_fast_tier": "cheap",
+      "routing_fast_share": 0.9
+    },
+    {
+      "id": "summarization_rag",
+      "label": "Summarization & RAG Synthesis",
+      "description": "Synthesizing retrieved chunks, meeting notes, and documents into concise grounded answers.",
+      "min_full_downgrade_tier": "cheap",
+      "routing_fast_tier": "cheap",
+      "routing_fast_share": 0.85
+    },
+    {
+      "id": "support_chat",
+      "label": "Customer Support & Conversational Chat",
+      "description": "Multi-turn user assistance, policy Q&A, and FAQ resolution with clear guardrails.",
+      "min_full_downgrade_tier": "cheap",
+      "routing_fast_tier": "cheap",
+      "routing_fast_share": 0.8
+    },
+    {
+      "id": "coding_debugging",
+      "label": "Coding, Refactoring & Debugging",
+      "description": "Repository-aware code generation, test writing, PR review, and stack-trace triage.",
+      "min_full_downgrade_tier": "strong",
+      "routing_fast_tier": "cheap",
+      "routing_fast_share": 0.7
+    },
+    {
+      "id": "complex_reasoning",
+      "label": "Complex Reasoning & Analysis",
+      "description": "Multi-step mathematical proofs, architectural tradeoffs, legal/financial synthesis, and deep planning.",
+      "min_full_downgrade_tier": "frontier",
+      "routing_fast_tier": "strong",
+      "routing_fast_share": 0.65
+    },
+    {
+      "id": "agentic_tool_use",
+      "label": "Autonomous Agentic Tool Use",
+      "description": "Multi-turn tool orchestration, error recovery, and long-horizon environment execution.",
+      "min_full_downgrade_tier": "strong",
+      "routing_fast_tier": "cheap",
+      "routing_fast_share": 0.6
+    }
+  ],
+  "placements": [
+    {
+      "task_type": "classification_extraction",
+      "tier": "frontier",
+      "primary_model_id": "gpt-6.3-astra",
+      "candidate_model_ids": ["gpt-6.3-astra", "claude-opus-5-5", "gemini-4-carbon"],
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Massive overkill for deterministic labeling or JSON extraction; frontier reasoning adds latency and 40x-80x cost with negligible accuracy gain over cheap models."
+    },
+    {
+      "task_type": "classification_extraction",
+      "tier": "strong",
+      "primary_model_id": "mistral-small-2603",
+      "candidate_model_ids": ["mistral-small-2603", "gpt-6.2-sol", "claude-sonnet-5-5"],
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Only justified when schemas are deeply nested or require multi-document nuance; otherwise cheaper small models match F1 at a fraction of the price."
+    },
+    {
+      "task_type": "classification_extraction",
+      "tier": "cheap",
+      "primary_model_id": "gpt-6-luna",
+      "candidate_model_ids": [
+        "gpt-6-luna",
+        "claude-haiku-5-5",
+        "ministral-3b-2512",
+        "gemini-3.5-flash-lite",
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "deepseek-flash"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Sweet spot for classification and extraction: $0.10/1M input models (GPT-6 Luna, Haiku 5.5, Ministral 3 3B) deliver high schema compliance at lowest cost."
+    },
+    {
+      "task_type": "summarization_rag",
+      "tier": "frontier",
+      "primary_model_id": "gemini-4-carbon",
+      "candidate_model_ids": ["gemini-4-carbon", "claude-opus-5-5", "gpt-6.3-astra"],
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon",
+      "checked_on": "2026-12-16",
+      "judgment": "Reserve for high-stakes cross-corpus synthesis with >200K context where subtle contradictions must not be missed; 1M unified context helps avoid chunking loss."
+    },
+    {
+      "task_type": "summarization_rag",
+      "tier": "strong",
+      "primary_model_id": "gemini-4-hydrogen",
+      "candidate_model_ids": [
+        "gemini-4-hydrogen",
+        "claude-sonnet-5-5",
+        "reflection/Beam-1.0-501B-A23B"
+      ],
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen",
+      "checked_on": "2026-12-16",
+      "judgment": "Strong balance of citation faithfulness and cost when retrieved passages contain dense technical prose or conflicting evidence."
+    },
+    {
+      "task_type": "summarization_rag",
+      "tier": "cheap",
+      "primary_model_id": "gemini-3.5-flash-lite",
+      "candidate_model_ids": [
+        "gemini-3.5-flash-lite",
+        "gpt-6-luna",
+        "claude-haiku-5-5",
+        "deepseek-flash"
+      ],
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite",
+      "checked_on": "2026-12-16",
+      "judgment": "Recommended default for standard RAG and document summaries: 1M context on Flash-Lite ($0.30/$2.50) or GPT-6 Luna/Haiku ($0.10/$0.50) handles grounded synthesis well."
+    },
+    {
+      "task_type": "support_chat",
+      "tier": "frontier",
+      "primary_model_id": "claude-opus-5-5",
+      "candidate_model_ids": ["claude-opus-5-5", "gpt-6.3-astra", "gemini-4-carbon"],
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Avoid for Tier-1 support chat; reserve only as an escalation fallback for executive complaints or ambiguous policy disputes."
+    },
+    {
+      "task_type": "support_chat",
+      "tier": "strong",
+      "primary_model_id": "claude-sonnet-5-5",
+      "candidate_model_ids": [
+        "claude-sonnet-5-5",
+        "gpt-6.2-sol",
+        "gemini-4-hydrogen",
+        "mistral-small-2603"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Strong option for nuanced tone, multi-step troubleshooting, and complex refund/account edge cases (~20% of escalated support tickets)."
+    },
+    {
+      "task_type": "support_chat",
+      "tier": "cheap",
+      "primary_model_id": "claude-haiku-5-5",
+      "candidate_model_ids": [
+        "claude-haiku-5-5",
+        "gpt-6-luna",
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "gemini-3.5-flash-lite"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Default production tier for Tier-1 support: low TTFT, $0.10/$0.50 pricing, and strong prompt-caching economics on shared system policies."
+    },
+    {
+      "task_type": "coding_debugging",
+      "tier": "frontier",
+      "primary_model_id": "claude-opus-5-5",
+      "candidate_model_ids": [
+        "claude-opus-5-5",
+        "gpt-6.3-astra",
+        "gemini-4-carbon",
+        "mistral-large-4-0"
+      ],
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Best for cross-file architectural refactors and hard concurrency bugs; Mistral Large 4 ($0.70/$2.10) offers a much cheaper frontier alternative when cross-provider routing is allowed."
+    },
+    {
+      "task_type": "coding_debugging",
+      "tier": "strong",
+      "primary_model_id": "reflection/Beam-1.0-501B-A23B",
+      "candidate_model_ids": [
+        "reflection/Beam-1.0-501B-A23B",
+        "gemini-4-hydrogen",
+        "claude-sonnet-5-5",
+        "gpt-6.2-sol",
+        "mistral-small-2603"
+      ],
+      "source_url": "https://www.together.ai/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Recommended full-downgrade tier for everyday feature implementation, unit tests, and PR review without sacrificing code correctness."
+    },
+    {
+      "task_type": "coding_debugging",
+      "tier": "cheap",
+      "primary_model_id": "deepseek-flash",
+      "candidate_model_ids": ["deepseek-flash", "gpt-6-luna", "MiniMaxAI/MiniMax-M3.1-Flash"],
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "checked_on": "2026-12-16",
+      "judgment": "Use via routing (not 100% downgrade) for autocomplete, docstrings, boilerplate, and lint fixes, keeping complex debugging on strong/frontier."
+    },
+    {
+      "task_type": "complex_reasoning",
+      "tier": "frontier",
+      "primary_model_id": "mistral-large-4-0",
+      "candidate_model_ids": [
+        "mistral-large-4-0",
+        "deepseek-v4-pro",
+        "gemini-4-carbon",
+        "claude-opus-5-5",
+        "gpt-6.3-astra"
+      ],
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Complex reasoning requires frontier capability; cost optimization comes from frontier-to-frontier price arbitrage (e.g. Mistral Large 4 at $0.70/$2.10 or DeepSeek V4 Pro at $1.32/$3.96) or routing easy sub-steps."
+    },
+    {
+      "task_type": "complex_reasoning",
+      "tier": "strong",
+      "primary_model_id": "gpt-6.2-sol",
+      "candidate_model_ids": [
+        "gpt-6.2-sol",
+        "claude-sonnet-5-5",
+        "gemini-4-hydrogen",
+        "reflection/Beam-1.0-501B-A23B"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Viable as the fast lane in a routed setup for structured sub-problems, intermediate verification, or simpler analytical prompts."
+    },
+    {
+      "task_type": "complex_reasoning",
+      "tier": "cheap",
+      "primary_model_id": "deepseek-flash",
+      "candidate_model_ids": ["deepseek-flash", "gpt-6-luna", "gemini-3.5-flash-lite"],
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "checked_on": "2026-12-16",
+      "judgment": "Too error-prone on multi-step logic or math proofs for standalone use; restrict to query pre-classification or formatting."
+    },
+    {
+      "task_type": "agentic_tool_use",
+      "tier": "frontier",
+      "primary_model_id": "gpt-6.3-astra",
+      "candidate_model_ids": [
+        "gpt-6.3-astra",
+        "claude-opus-5-5",
+        "gemini-4-carbon",
+        "moonshotai/Kimi-K3"
+      ],
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Needed for open-ended multi-hour tool loops with ambiguous recovery paths; high output/thinking token volume makes caching critical."
+    },
+    {
+      "task_type": "agentic_tool_use",
+      "tier": "strong",
+      "primary_model_id": "gemini-4-hydrogen",
+      "candidate_model_ids": [
+        "gemini-4-hydrogen",
+        "claude-sonnet-5-5",
+        "gpt-6.2-sol",
+        "reflection/Beam-1.0-501B-A23B"
+      ],
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen",
+      "checked_on": "2026-12-16",
+      "judgment": "Recommended full-downgrade target for deterministic tool workflows with well-typed schemas and bounded retry loops."
+    },
+    {
+      "task_type": "agentic_tool_use",
+      "tier": "cheap",
+      "primary_model_id": "gpt-6-luna",
+      "candidate_model_ids": ["gpt-6-luna", "claude-haiku-5-5", "gemini-3.5-flash-lite"],
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "judgment": "Effective as the routed fast path for single-step tool dispatch and result summarization, while delegating planning turns to strong/frontier."
+    }
+  ]
+}
