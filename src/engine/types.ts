@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { CapabilityTier, TaskTypeIdSchema } from "@/data/schemas";
+
+export const WorkloadInputSchema = z.object({
+  modelId: z.string().min(1),
+  taskType: TaskTypeIdSchema,
+  requestsPerMonth: z.number().nonnegative(),
+  avgInputTokens: z.number().nonnegative(),
+  avgOutputTokens: z.number().nonnegative(),
+  cacheablePrefixShare: z.number().min(0).max(1).default(0.5),
+  mustStayFrontier: z.boolean().default(false),
+  sameProviderOnly: z.boolean().default(false),
+  batchEligible: z.boolean().default(false),
+  committedEligible: z.boolean().default(false),
+});
+
+export type WorkloadInput = z.input<typeof WorkloadInputSchema>;
+export type NormalizedWorkloadInput = z.infer<typeof WorkloadInputSchema>;
+
+export interface ModelAllocation {
+  modelId: string;
+  share: number;
+  role: "current" | "downgrade" | "routing_fast" | "routing_heavy";
+}
+
+export type LeverKey = "structural" | "caching" | "batch" | "committed";
+
+export type StructuralStrategy = "none" | "downgrade" | "routing" | "blocked_frontier";
+
+export interface WaterfallStep {
+  lever: LeverKey;
+  label: string;
+  applied: boolean;
+  beforeMonthlyUsd: number;
+  afterMonthlyUsd: number;
+  savingsMonthlyUsd: number;
+  beforeCents: number;
+  afterCents: number;
+  savingsCents: number;
+  details: string;
+}
+
+export interface CachingModelBreakdown {
+  modelId: string;
+  share: number;
+  supportsCaching: boolean;
+  ttlMinutes: number | null;
+  hitRate: number;
+  savingsCents: number;
+  savingsMonthlyUsd: number;
+}
+
+export type OptimizationStatus = "optimizable" | "efficient";
+export type EfficiencyReason =
+  "optimizable" | "zero_traffic" | "already_cheapest" | "below_threshold";
+
+export interface OptimizationResult {
+  status: OptimizationStatus;
+  efficiencyReason: EfficiencyReason;
+  input: NormalizedWorkloadInput;
+  baselineMonthlyUsd: number;
+  finalMonthlyUsd: number;
+  totalSavingsMonthlyUsd: number;
+  baselineCents: number;
+  finalCents: number;
+  totalSavingsCents: number;
+  savingsPercent: number;
+  structuralStrategy: StructuralStrategy;
+  activeAllocations: ModelAllocation[];
+  isAlreadyCheapest: boolean;
+  cachingBreakdown: CachingModelBreakdown[];
+  replacedModelCacheSavingsUsd: number;
+  waterfall: WaterfallStep[];
+  currentTier: CapabilityTier;
+}
