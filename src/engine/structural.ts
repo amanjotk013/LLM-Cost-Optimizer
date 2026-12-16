@@ -119,7 +119,7 @@ export function computeStructuralLever(
   // 2. Evaluate routing (fast_share to routing_fast_tier, remainder stays on currentModel)
   const fastTier = taskConfig.routing_fast_tier;
   const fastShare = taskConfig.routing_fast_share;
-  const heavyShare = 1 - fastShare;
+  const heavyShare = Number((1 - fastShare).toFixed(4));
   const bestFastModel =
     findCheapestModelForTiers(input, [fastTier], true) ??
     findCheapestModelForTiers(input, [fastTier], false);
