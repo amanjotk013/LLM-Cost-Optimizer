@@ -1,0 +1,302 @@
+{
+  "checked_on": "2026-12-16",
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "type": "proprietary",
+      "pricing_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "type": "proprietary",
+      "pricing_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "google",
+      "name": "Google Gemini",
+      "type": "proprietary",
+      "pricing_url": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "type": "proprietary",
+      "pricing_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "type": "proprietary",
+      "pricing_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "together",
+      "name": "Together AI",
+      "type": "hosted_open_weight",
+      "pricing_url": "https://www.together.ai/pricing",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.3-astra",
+      "provider": "openai",
+      "display_name": "GPT-6.3 Astra",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Short-context rates apply up to 272,000 input tokens; long-context (>272K) billed at 2x input / 1.5x output across the entire request. Flex not supported."
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "openai",
+      "display_name": "GPT-6.2 Sol",
+      "provider_tier": "mid",
+      "capability_tier": "strong",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Mid-tier GPT-6 model. Flex not supported; Batch API rates are 50% below Standard."
+    },
+    {
+      "id": "gpt-6-luna",
+      "provider": "openai",
+      "display_name": "GPT-6 Luna",
+      "provider_tier": "smallest",
+      "capability_tier": "cheap",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://developers.openai.com/api/docs/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Smallest GPT-6 tier model; supports both Batch and Flex."
+    },
+    {
+      "id": "claude-opus-5-5",
+      "provider": "anthropic",
+      "display_name": "Claude Opus 5.5",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Flagship Claude 5.5 model. Note: Claude Fable 5.2 is also offered at $8/$40 per MTok above Opus 5.5."
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "display_name": "Claude Sonnet 5.5",
+      "provider_tier": "mid",
+      "capability_tier": "strong",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Mid-tier Claude 5.5 model with 5m and 1h prompt caching and 50% Batch API discount."
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "display_name": "Claude Haiku 5.5",
+      "provider_tier": "smallest",
+      "capability_tier": "cheap",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Smallest Claude 5.5 model. Standard pricing listed for prompts <=100K tokens ($0.50/$2.50 above 100K tokens)."
+    },
+    {
+      "id": "gemini-4-carbon",
+      "provider": "google",
+      "display_name": "Gemini 4 Carbon",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": 1048576,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon",
+      "checked_on": "2026-12-16",
+      "notes": "Verified via official gemini-api-docs MCP pricing.md (ai.google.dev redirected to accounts.google.com in browser). Implicit caching only; post-Nov 30, 2026 rates shown."
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "provider": "google",
+      "display_name": "Gemini 4 Hydrogen",
+      "provider_tier": "mid",
+      "capability_tier": "strong",
+      "context_window": 1048576,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen",
+      "checked_on": "2026-12-16",
+      "notes": "Verified via official gemini-api-docs MCP pricing.md. Implicit caching only."
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "provider": "google",
+      "display_name": "Gemini 3.5 Flash-Lite",
+      "provider_tier": "smallest",
+      "capability_tier": "cheap",
+      "context_window": 1048576,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite",
+      "checked_on": "2026-12-16",
+      "notes": "Verified via official gemini-api-docs MCP pricing.md. Supports explicit context caching ($1.00/1M tokens/hour storage)."
+    },
+    {
+      "id": "mistral-large-4-0",
+      "provider": "mistral",
+      "display_name": "Mistral Large 4",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": 1000000,
+      "supports_caching": true,
+      "supports_batch": true,
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Flagship Mistral model with explicit cached input price ($0.07/1M) and 50% Batch discount."
+    },
+    {
+      "id": "mistral-small-2603",
+      "provider": "mistral",
+      "display_name": "Mistral Small 4",
+      "provider_tier": "mid",
+      "capability_tier": "strong",
+      "context_window": 262144,
+      "supports_caching": false,
+      "supports_batch": true,
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "TODO: Cached input shows '-' on docs.mistral.ai/inference/pricing while prompt-caching docs say 10% unless specified; treated as caching unavailable until verified."
+    },
+    {
+      "id": "ministral-3b-2512",
+      "provider": "mistral",
+      "display_name": "Ministral 3 (3B)",
+      "provider_tier": "smallest",
+      "capability_tier": "cheap",
+      "context_window": null,
+      "supports_caching": false,
+      "supports_batch": true,
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Smallest Ministral 3 edge model. TODO: Cached input shows '-' on pricing table; treated as caching unavailable until verified."
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "display_name": "DeepSeek-V4-Pro-0813",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": 1000000,
+      "supports_caching": true,
+      "supports_batch": false,
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "checked_on": "2026-12-16",
+      "notes": "DeepSeek only lists 2 models on its official pricing page (no 3rd tier exists). Peak rates used as baseline; off-peak (outside 01:00-04:00 & 06:00-10:00 UTC Mon-Fri) is 50% lower."
+    },
+    {
+      "id": "deepseek-flash",
+      "provider": "deepseek",
+      "display_name": "DeepSeek-V4.1-Flash-1214",
+      "provider_tier": "mid",
+      "capability_tier": "cheap",
+      "context_window": 1000000,
+      "supports_caching": true,
+      "supports_batch": false,
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "checked_on": "2026-12-16",
+      "notes": "Also serves as DeepSeek's smallest model. TODO: No 3rd model tier or Batch API exists on api-docs.deepseek.com/quick_start/pricing/. Peak rates used as baseline; off-peak is 50% lower."
+    },
+    {
+      "id": "moonshotai/Kimi-K3",
+      "provider": "together",
+      "display_name": "Kimi K3",
+      "provider_tier": "flagship",
+      "capability_tier": "frontier",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": false,
+      "source_url": "https://www.together.ai/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Hosted open-weight flagship on Together AI serverless. Batch API for text models runs at standard rates (0% discount)."
+    },
+    {
+      "id": "reflection/Beam-1.0-501B-A23B",
+      "provider": "together",
+      "display_name": "Beam 1.0 501B A23B",
+      "provider_tier": "mid",
+      "capability_tier": "strong",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": false,
+      "source_url": "https://www.together.ai/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Hosted open-weight mid-tier model on Together AI serverless. No batch discount for text models."
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "provider": "together",
+      "display_name": "MiniMax M3.1 Flash",
+      "provider_tier": "smallest",
+      "capability_tier": "cheap",
+      "context_window": null,
+      "supports_caching": true,
+      "supports_batch": false,
+      "source_url": "https://www.together.ai/pricing",
+      "checked_on": "2026-12-16",
+      "notes": "Hosted open-weight budget model on Together AI serverless with prompt caching support."
+    }
+  ],
+  "unverified": [
+    {
+      "provider": "deepseek",
+      "item": "smallest_model",
+      "reason": "Official DeepSeek pricing page (https://api-docs.deepseek.com/quick_start/pricing/) only lists two models: deepseek-v4-pro and deepseek-flash. No third tier exists."
+    },
+    {
+      "provider": "google",
+      "item": "browser_access_to_ai_google_dev",
+      "reason": "Navigating to https://ai.google.dev/gemini-api/docs/pricing in browser redirected to accounts.google.com (auth-gated). Verified instead via the official gemini-api-docs MCP pricing.md and caching.md."
+    },
+    {
+      "provider": "openai",
+      "item": "context_windows",
+      "reason": "Exact context_window token limits were not printed on https://developers.openai.com/api/docs/pricing (pricing page notes >272K input long-context threshold only)."
+    },
+    {
+      "provider": "anthropic",
+      "item": "context_windows_for_opus_sonnet_haiku_5_5",
+      "reason": "Pricing page https://platform.claude.com/docs/en/about-claude/pricing lists Haiku 100K prompt threshold but does not display full context_window numbers for all 5.5 models."
+    },
+    {
+      "provider": "mistral",
+      "item": "ministral_3_3b_context_window",
+      "reason": "Not listed on https://docs.mistral.ai/inference/pricing."
+    },
+    {
+      "provider": "together",
+      "item": "context_windows",
+      "reason": "Context window sizes were not shown in the pricing table at https://www.together.ai/pricing."
+    }
+  ]
+}
