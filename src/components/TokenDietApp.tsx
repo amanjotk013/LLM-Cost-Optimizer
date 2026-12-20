@@ -1,11 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  optimizeMultiLine,
-  type MultiLineReport,
-  type NormalizedWorkloadLineInput,
-} from "@/engine";
+import { useEffect, useMemo, useState } from "react";
+import { optimizeMultiLine, type NormalizedWorkloadLineInput } from "@/engine";
 import {
   createDefaultLine,
   createDefaultWorkspace,
@@ -14,12 +10,17 @@ import {
   type StoredWorkspace,
 } from "@/lib/storage";
 import { Navbar } from "./Navbar";
+import { ReportView } from "./ReportView";
 import { WorkloadForm } from "./WorkloadForm";
 
 export function TokenDietApp() {
   const [workspace, setWorkspace] = useState<StoredWorkspace>(() => createDefaultWorkspace());
   const [hydrated, setHydrated] = useState(false);
-  const [report, setReport] = useState<MultiLineReport | null>(null);
+
+  const report = useMemo(
+    () => (workspace.mode === "report" ? optimizeMultiLine(workspace.lines) : null),
+    [workspace.mode, workspace.lines],
+  );
 
   useEffect(() => {
     const restored = loadWorkspaceFromStorage();
@@ -42,8 +43,6 @@ export function TokenDietApp() {
   };
 
   const handleCalculate = () => {
-    const computed = optimizeMultiLine(workspace.lines);
-    setReport(computed);
     setWorkspace((prev) => ({
       ...prev,
       mode: "report",
@@ -69,7 +68,6 @@ export function TokenDietApp() {
           <button
             type="button"
             onClick={() => {
-              setReport(null);
               setWorkspace({
                 version: 1,
                 mode: "manual",
@@ -85,18 +83,23 @@ export function TokenDietApp() {
           </button>
         </div>
 
-        <WorkloadForm
-          lines={workspace.lines}
-          onChangeLines={updateLines}
-          onCalculate={handleCalculate}
-        />
-
-        {report && (
-          <div className="mt-8 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
-            Calculated: ${report.baselineMonthlyUsd.toFixed(2)}/mo → $
-            {report.finalMonthlyUsd.toFixed(2)}/mo (${report.totalSavingsMonthlyUsd.toFixed(2)}/mo
-            saved)
-          </div>
+        {workspace.mode === "report" && report ? (
+          <ReportView
+            report={report}
+            onEdit={() =>
+              setWorkspace((prev) => ({
+                ...prev,
+                mode: "manual",
+                updatedAt: new Date().toISOString(),
+              }))
+            }
+          />
+        ) : (
+          <WorkloadForm
+            lines={workspace.lines}
+            onChangeLines={updateLines}
+            onCalculate={handleCalculate}
+          />
         )}
       </main>
     </div>
