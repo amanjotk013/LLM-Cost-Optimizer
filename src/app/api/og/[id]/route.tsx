@@ -2,8 +2,6 @@ import { ImageResponse } from "@vercel/og";
 import type { NextRequest } from "next/server";
 import { fetchPublicReportSnapshot } from "@/lib/supabase";
 
-export const runtime = "nodejs";
-
 function formatUsd(amount: number): string {
   return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
