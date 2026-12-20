@@ -1,4 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  checkIntakeRateLimit,
+  computeIntakeSpendMicros,
+  extractClientIp,
+  getDailyIntakeSpendMicros,
+  isDailyCapReached,
+  recordDailyIntakeSpendMicros,
+} from "@/lib/abuse";
 import { buildIntakeUserPrompt, INTAKE_SYSTEM_PROMPT } from "@/lib/intake-prompt";
 import { IntakeRequestSchema, parseAndValidateIntakeJson } from "@/lib/intake-schema";
 
@@ -84,6 +92,22 @@ export async function POST(req: NextRequest) {
   }
 
   const userText = parsedReq.data.text;
+  const clientIp = extractClientIp(req.headers);
+
+  const rateLimit = await checkIntakeRateLimit(clientIp);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        fallbackToManual: true,
+        reason: "rate_limited",
+        message:
+          "Too many AI extraction requests from this IP. Switched to manual mode with your description preserved.",
+        preservedText: userText,
+      },
+      { status: 429 },
+    );
+  }
 
   const aiEnabled = process.env.AI_ENABLED === "true";
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -99,10 +123,28 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  const currentSpendMicros = await getDailyIntakeSpendMicros();
+  if (isDailyCapReached(currentSpendMicros)) {
+    return NextResponse.json({
+      ok: false,
+      fallbackToManual: true,
+      reason: "daily_cap_reached",
+      message:
+        "Daily AI intake budget ($2.00) has been reached. Switched to manual mode with your description preserved.",
+      preservedText: userText,
+    });
+  }
+
   let lastError = "Unknown extraction error";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const { rawText } = await callGeminiIntakeOnce(apiKey, userText);
+      const { rawText, promptTokens, outputTokens } = await callGeminiIntakeOnce(apiKey, userText);
+      const spendMicros = computeIntakeSpendMicros(
+        promptTokens || Math.ceil(userText.length / 4) + 450,
+        outputTokens || 250,
+      );
+      await recordDailyIntakeSpendMicros(spendMicros);
+
       const extracted = parseAndValidateIntakeJson(rawText);
       return NextResponse.json({
         ok: true,
