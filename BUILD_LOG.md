@@ -31,3 +31,29 @@
 - Plain-English intake parser (`POST /api/intake`) using an LLM strictly to extract structured `WorkloadInput` (with Zod validation and clarifying defaults), keeping all cost math deterministic in `src/engine/`.
 - Interactive TokenDiet UI (workload form + plain-English intake, waterfall chart/breakdown, lever toggles, `must stay frontier` lock, and shareable results).
 - Propose and get approval for Supabase schema, Upstash Redis rate limiting, Resend email reports, and `@vercel/og` share cards (per Rule 8 before adding packages/schema).
+
+## Session 2 — 2026-12-20 (Phase 2 & Phase 3: Multi-Line UI, Intake Parser, Supabase Snapshots, OG Cards, Resend & Upstash Protection)
+
+### What Shipped
+
+- **Approved Dependencies & Env Template (`61ef7aa`)**: Installed `@supabase/supabase-js`, `resend`, `@upstash/redis`, `@upstash/ratelimit`, and `@vercel/og`; added `AI_ENABLED` and `NEXT_PUBLIC_SITE_URL` to `.env.example`.
+- **Multi-Line Engine & Workload Form (`fba505c`)**: Extended `src/engine/` (`batchableShare`, `reasons.ts`, `top3.ts`, `multi.ts`), added Zod-validated `localStorage` persistence (`src/lib/storage.ts`), and built the multi-line Tailwind UI (`src/components/WorkloadForm.tsx`, `Navbar.tsx`, `Badge.tsx`, `TokenDietApp.tsx`). Note: `/ui-template` was not present in the repo, so UI components were built directly with Tailwind per user approval.
+- **Report View & Waterfall Chart (`aa8f613`)**: Built `src/components/ReportView.tsx` and `src/components/WaterfallChart.tsx` showing headline metrics, sequential lever waterfall, template-based one-sentence per-line reasons, and top-3 eligible model comparison tables.
+- **Plain-English Intake & Review Screen (`3075d62`)**: Implemented `POST /api/intake` (`gemini-3.5-flash-lite`, `responseMimeType: "application/json"`, `AI_ENABLED` flag, 8s timeout + 1 retry + manual fallback preserving user text), `PROMPTS.md`, `IntakeBox.tsx`, and the pre-calculation review screen displaying `"Estimated"` vs `"Stated"` badges.
+- **Intake Validation Tests (`fae9dad`)**: Added 5 Vitest unit tests in `tests/intake-validation.test.ts` covering bad JSON, unknown models, out-of-range tokens/shares, fenced JSON provenance, and the 1,500-character request cap.
+- **Supabase Schema & RLS (`52da0d2`)**: Added `supabase/migrations/001_init.sql` (`reports` and `leads` tables with RLS allowing public `SELECT` only on `reports`) and `src/lib/supabase.ts`.
+- **Public Report Snapshot & Dynamic OG Card (`7aaa492`, `f92db35`)**: Added `POST /api/reports`, `GET /r/[id]` (wrapped in `<Suspense>` for Next.js 16 `cacheComponents`), `GET /api/og/[id]` via `@vercel/og`, OpenGraph/Twitter summary_large_image metadata, and `metadataBase` in `src/app/layout.tsx`.
+- **Upstash Abuse Protection & Docs (`15ae449`)**: Added `src/lib/abuse.ts` (per-IP sliding-window rate limits on `/api/intake` and `/api/leads`, 1,500-char limit, `maxOutputTokens: 1024`, and `$2.00` UTC daily spend counter in Redis that switches `/api/intake` to manual mode with a banner when hit) and `ARCHITECTURE.md`.
+- **Resend Leads, Honeypot & Conditional CTAs (`cd85c01`)**: Added `src/lib/leads-schema.ts`, `POST /api/leads` (honeypot + Resend report link email), `LeadCapturePanel.tsx` (shown only after results; Meterline panel when savings > $1,000/mo; honest efficient copy + `"Tell me when prices drop"` signup when savings < $50/mo), and `tests/leads.test.ts`.
+
+### What Was Hard / Friction Points
+
+- **Missing `/ui-template`**: Stopped to ask the user before proceeding; user approved building directly with Tailwind CSS.
+- **Next.js 16 `cacheComponents: true` Build Rules**: `next build` rejected `export const runtime = "nodejs"` in `src/app/api/og/[id]/route.tsx` and rejected un-suspended `await params` + database fetch in `src/app/r/[id]/page.tsx`. Removed `runtime` export and wrapped the async report body in `<Suspense>`.
+- **Vercel Deployment & Lighthouse**: `vercel` and `lighthouse` CLIs are not installed locally and live secrets (Supabase, Upstash, Resend, Gemini) are not configured locally; production `next build` verified cleanly and an env-var checklist + deployment/Lighthouse steps are prepared for the user.
+
+### What's Next
+
+- Set environment variables in Vercel and apply `supabase/migrations/001_init.sql` to your Supabase project.
+- Deploy to Vercel (`amanjotk013/LLM-Cost-Optimizer`) and run Lighthouse mobile against the live URL to record any failing items.
+- Complete `RETRO.md` from `AI_USAGE_NOTES.md`.
