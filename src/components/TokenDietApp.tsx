@@ -12,6 +12,7 @@ import {
 } from "@/lib/storage";
 import { Badge } from "./Badge";
 import { IntakeBox } from "./IntakeBox";
+import { LeadCapturePanel } from "./LeadCapturePanel";
 import { Navbar } from "./Navbar";
 import { ReportView } from "./ReportView";
 import { WorkloadForm } from "./WorkloadForm";
@@ -292,6 +293,7 @@ export function TokenDietApp() {
                 updatedAt: new Date().toISOString(),
               }))
             }
+            afterResultsSlot={<LeadCapturePanel lines={workspace.lines} report={report} />}
           />
         )}
       </main>
