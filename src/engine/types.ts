@@ -11,8 +11,17 @@ export const WorkloadInputSchema = z.object({
   mustStayFrontier: z.boolean().default(false),
   sameProviderOnly: z.boolean().default(false),
   batchEligible: z.boolean().default(false),
+  batchableShare: z.number().min(0).max(1).optional(),
   committedEligible: z.boolean().default(false),
 });
+
+export const WorkloadLineInputSchema = WorkloadInputSchema.extend({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+});
+
+export type WorkloadLineInput = z.input<typeof WorkloadLineInputSchema>;
+export type NormalizedWorkloadLineInput = z.infer<typeof WorkloadLineInputSchema>;
 
 export type WorkloadInput = z.input<typeof WorkloadInputSchema>;
 export type NormalizedWorkloadInput = z.infer<typeof WorkloadInputSchema>;
@@ -72,4 +81,40 @@ export interface OptimizationResult {
   replacedModelCacheSavingsUsd: number;
   waterfall: WaterfallStep[];
   currentTier: CapabilityTier;
+}
+
+export interface TopModelComparison {
+  modelId: string;
+  displayName: string;
+  provider: string;
+  capabilityTier: CapabilityTier;
+  inputPer1m: number;
+  outputPer1m: number;
+  monthlyUsd: number;
+  savingsVsCurrentUsd: number;
+  sourceUrl: string;
+  isCurrent: boolean;
+}
+
+export interface LineReport {
+  id: string;
+  name: string;
+  result: OptimizationResult;
+  reason: string;
+  top3Models: TopModelComparison[];
+}
+
+export interface MultiLineReport {
+  priceVersion: string;
+  status: OptimizationStatus;
+  efficiencyReason: EfficiencyReason;
+  baselineMonthlyUsd: number;
+  finalMonthlyUsd: number;
+  totalSavingsMonthlyUsd: number;
+  baselineCents: number;
+  finalCents: number;
+  totalSavingsCents: number;
+  savingsPercent: number;
+  waterfall: WaterfallStep[];
+  lines: LineReport[];
 }

@@ -9,18 +9,28 @@ export interface BatchOutcome {
   details: string;
 }
 
+export function getEffectiveBatchShare(input: NormalizedWorkloadInput): number {
+  if (input.batchableShare !== undefined) {
+    return input.batchableShare;
+  }
+  return input.batchEligible ? 1 : 0;
+}
+
 export function computeBatchLever(
   input: NormalizedWorkloadInput,
   allocationCosts: AllocationCostState[],
   afterCachingCents: number,
 ): BatchOutcome {
-  if (!input.batchEligible || afterCachingCents <= 0) {
+  const batchShare = getEffectiveBatchShare(input);
+
+  if (batchShare <= 0 || afterCachingCents <= 0) {
     return {
       afterCents: afterCachingCents,
       allocationCosts,
-      details: input.batchEligible
-        ? "Zero remaining spend; batch discount not applicable."
-        : "Workload requires synchronous latency (batch API disabled).",
+      details:
+        batchShare <= 0
+          ? "Workload requires synchronous latency (0% batchable)."
+          : "Zero remaining spend; batch discount not applicable.",
     };
   }
 
@@ -33,11 +43,13 @@ export function computeBatchLever(
     const price = getPriceByModelId(alloc.modelId);
     const discount =
       model.supports_batch && price.batch_discount !== null && price.batch_discount > 0
-        ? price.batch_discount
+        ? price.batch_discount * batchShare
         : 0;
 
     if (discount > 0) {
-      discountedModels.push(`${alloc.modelId} (${Math.round(discount * 100)}%)`);
+      discountedModels.push(
+        `${alloc.modelId} (${Math.round((price.batch_discount ?? 0) * 100)}% on ${Math.round(batchShare * 100)}% traffic)`,
+      );
     }
 
     const discountedDollars = alloc.currentDollars * (1 - discount);

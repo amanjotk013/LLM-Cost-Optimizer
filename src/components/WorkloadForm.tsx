@@ -1,0 +1,422 @@
+"use client";
+
+import type { TaskTypeId } from "@/data/schemas";
+import type { NormalizedWorkloadLineInput } from "@/engine/types";
+import {
+  getCatalogModel,
+  getCatalogPrice,
+  getModelsForProvider,
+  PROVIDERS,
+  TASK_TYPES,
+} from "@/lib/catalog-client";
+import type { FieldConfidence, LineProvenance } from "@/lib/storage";
+import { Badge } from "./Badge";
+
+interface WorkloadFormProps {
+  lines: NormalizedWorkloadLineInput[];
+  onChangeLines: (lines: NormalizedWorkloadLineInput[]) => void;
+  onCalculate: () => void;
+  provenanceByLineId?: Record<string, LineProvenance>;
+  submitLabel?: string;
+  showEstimatedBadges?: boolean;
+}
+
+function FieldBadge({ confidence, show }: { confidence?: FieldConfidence; show: boolean }) {
+  if (!show || !confidence) return null;
+  return (
+    <Badge variant={confidence === "inferred" ? "estimated" : "stated"}>
+      {confidence === "inferred" ? "Estimated" : "Stated"}
+    </Badge>
+  );
+}
+
+export function WorkloadForm({
+  lines,
+  onChangeLines,
+  onCalculate,
+  provenanceByLineId = {},
+  submitLabel = "Calculate Optimization Report",
+  showEstimatedBadges = false,
+}: WorkloadFormProps) {
+  const updateLine = (id: string, patch: Partial<NormalizedWorkloadLineInput>) => {
+    onChangeLines(lines.map((line) => (line.id === id ? { ...line, ...patch } : line)));
+  };
+
+  const addLine = () => {
+    const nextNum = lines.length + 1;
+    const newId = `line-${Date.now()}-${nextNum}`;
+    onChangeLines([
+      ...lines,
+      {
+        id: newId,
+        name: `Workload Line ${nextNum}`,
+        modelId: "gpt-6.2-sol",
+        taskType: "classification_extraction",
+        requestsPerMonth: 100_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 200,
+        cacheablePrefixShare: 0.5,
+        mustStayFrontier: false,
+        sameProviderOnly: false,
+        batchEligible: false,
+        batchableShare: 0.25,
+        committedEligible: false,
+      },
+    ]);
+  };
+
+  const removeLine = (id: string) => {
+    if (lines.length <= 1) return;
+    onChangeLines(lines.filter((line) => line.id !== id));
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onCalculate();
+      }}
+      className="space-y-6"
+    >
+      {lines.map((line, index) => {
+        const currentModel = getCatalogModel(line.modelId);
+        const currentProviderId = currentModel?.provider ?? PROVIDERS[0].id;
+        const providerModels = getModelsForProvider(currentProviderId);
+        const currentPrice = getCatalogPrice(line.modelId);
+        const provenance = provenanceByLineId[line.id] ?? {};
+        const prefixPct = Math.round((line.cacheablePrefixShare ?? 0.5) * 100);
+        const batchPct = Math.round((line.batchableShare ?? (line.batchEligible ? 1 : 0)) * 100);
+
+        return (
+          <section
+            key={line.id}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+            aria-label={`Workload line ${index + 1}`}
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex flex-1 items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-xs font-semibold text-white">
+                  {index + 1}
+                </span>
+                <input
+                  type="text"
+                  aria-label={`Line ${index + 1} name`}
+                  value={line.name}
+                  onChange={(e) => updateLine(line.id, { name: e.target.value })}
+                  required
+                  maxLength={80}
+                  className="w-full max-w-xs rounded-md border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                />
+                <FieldBadge confidence={provenance.name} show={showEstimatedBadges} />
+              </div>
+
+              <div className="flex items-center gap-2">
+                {currentPrice && (
+                  <span className="font-mono text-xs text-slate-600">
+                    ${currentPrice.input_per_1m} in / ${currentPrice.output_per_1m} out per 1M
+                  </span>
+                )}
+                {lines.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeLine(line.id)}
+                    className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {/* Provider */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-provider`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Provider
+                  </label>
+                </div>
+                <select
+                  id={`${line.id}-provider`}
+                  value={currentProviderId}
+                  onChange={(e) => {
+                    const nextModels = getModelsForProvider(e.target.value);
+                    if (nextModels[0]) {
+                      updateLine(line.id, { modelId: nextModels[0].id });
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                >
+                  {PROVIDERS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Model */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-model`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Current Model
+                  </label>
+                  <FieldBadge confidence={provenance.modelId} show={showEstimatedBadges} />
+                </div>
+                <select
+                  id={`${line.id}-model`}
+                  value={line.modelId}
+                  onChange={(e) => updateLine(line.id, { modelId: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                >
+                  {providerModels.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.display_name} ({m.capability_tier})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Task Type */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-task`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Task Type
+                  </label>
+                  <FieldBadge confidence={provenance.taskType} show={showEstimatedBadges} />
+                </div>
+                <select
+                  id={`${line.id}-task`}
+                  value={line.taskType}
+                  onChange={(e) => updateLine(line.id, { taskType: e.target.value as TaskTypeId })}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                >
+                  {TASK_TYPES.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Requests / Month */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-requests`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Requests / Month
+                  </label>
+                  <FieldBadge confidence={provenance.requestsPerMonth} show={showEstimatedBadges} />
+                </div>
+                <input
+                  id={`${line.id}-requests`}
+                  type="number"
+                  min={0}
+                  step={1000}
+                  required
+                  value={line.requestsPerMonth}
+                  onChange={(e) =>
+                    updateLine(line.id, {
+                      requestsPerMonth: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                />
+              </div>
+
+              {/* Avg Input Tokens */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-input-tokens`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Avg Input Tokens / Req
+                  </label>
+                  <FieldBadge confidence={provenance.avgInputTokens} show={showEstimatedBadges} />
+                </div>
+                <input
+                  id={`${line.id}-input-tokens`}
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  step={50}
+                  required
+                  value={line.avgInputTokens}
+                  onChange={(e) =>
+                    updateLine(line.id, {
+                      avgInputTokens: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                />
+              </div>
+
+              {/* Avg Output Tokens */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-output-tokens`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Avg Output Tokens / Req
+                  </label>
+                  <FieldBadge confidence={provenance.avgOutputTokens} show={showEstimatedBadges} />
+                </div>
+                <input
+                  id={`${line.id}-output-tokens`}
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  step={25}
+                  required
+                  value={line.avgOutputTokens}
+                  onChange={(e) =>
+                    updateLine(line.id, {
+                      avgOutputTokens: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
+              {/* Quality Requirement */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-quality`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Quality Requirement
+                  </label>
+                  <FieldBadge confidence={provenance.mustStayFrontier} show={showEstimatedBadges} />
+                </div>
+                <select
+                  id={`${line.id}-quality`}
+                  value={line.mustStayFrontier ? "frontier" : "flexible"}
+                  onChange={(e) =>
+                    updateLine(line.id, { mustStayFrontier: e.target.value === "frontier" })
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                >
+                  <option value="flexible">Flexible (allow downgrade / routing)</option>
+                  <option value="frontier">Must stay frontier (lock quality tier)</option>
+                </select>
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(line.sameProviderOnly)}
+                    onChange={(e) => updateLine(line.id, { sameProviderOnly: e.target.checked })}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  Keep same provider only
+                </label>
+              </div>
+
+              {/* Repeated-prefix share */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-prefix`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Repeated-Prefix Share ({prefixPct}%)
+                  </label>
+                  <FieldBadge
+                    confidence={provenance.cacheablePrefixShare}
+                    show={showEstimatedBadges}
+                  />
+                </div>
+                <input
+                  id={`${line.id}-prefix`}
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={prefixPct}
+                  onChange={(e) =>
+                    updateLine(line.id, {
+                      cacheablePrefixShare: Number(e.target.value) / 100,
+                    })
+                  }
+                  className="mt-2 w-full accent-emerald-700"
+                />
+                <p className="mt-1 text-xs text-slate-600">
+                  Share of input tokens reused across requests (system prompt, docs).
+                </p>
+              </div>
+
+              {/* Batchable share */}
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`${line.id}-batch`}
+                    className="text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  >
+                    Batchable Share ({batchPct}%)
+                  </label>
+                  <FieldBadge confidence={provenance.batchableShare} show={showEstimatedBadges} />
+                </div>
+                <input
+                  id={`${line.id}-batch`}
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={batchPct}
+                  onChange={(e) => {
+                    const share = Number(e.target.value) / 100;
+                    updateLine(line.id, {
+                      batchableShare: share,
+                      batchEligible: share > 0,
+                    });
+                  }}
+                  className="mt-2 w-full accent-emerald-700"
+                />
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(line.committedEligible)}
+                    onChange={(e) => updateLine(line.id, { committedEligible: e.target.checked })}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  Committed capacity eligible (20% last)
+                </label>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={addLine}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+        >
+          + Add Another Workload Line
+        </button>
+
+        <button
+          type="submit"
+          className="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 focus:outline-none"
+        >
+          {submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
