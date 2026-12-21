@@ -34,12 +34,12 @@ export function IntakeBox({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Describe Your LLM Stack</h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-700">
             AI extracts structured fields only—all pricing and savings math runs deterministically.
           </p>
         </div>
         <span
-          className={`font-mono text-xs ${remaining < 100 ? "font-semibold text-amber-700" : "text-slate-600"}`}
+          className={`font-mono text-xs ${remaining < 100 ? "font-semibold text-amber-800" : "text-slate-700"}`}
         >
           {text.length} / {MAX_INTAKE_CHARS} chars
         </span>
@@ -59,17 +59,17 @@ export function IntakeBox({
           onChange={(e) => onChangeText(e.target.value)}
           placeholder="Example: We send 200,000 support chat requests per month to GPT-6.3 Astra averaging 1,500 input tokens and 350 output tokens, with a shared system prompt..."
           aria-label="Plain-English workload description"
-          className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+          className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
         />
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-slate-600">Try sample:</span>
+          <span className="font-medium text-slate-700">Try sample:</span>
           {SAMPLE_PROMPTS.map((sample, i) => (
             <button
               key={i}
               type="button"
               onClick={() => onChangeText(sample)}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700 hover:bg-slate-100"
+              className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               Sample {i + 1}
             </button>
@@ -79,7 +79,7 @@ export function IntakeBox({
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-900"
           >
             {errorMessage}
           </div>
@@ -89,7 +89,7 @@ export function IntakeBox({
           <button
             type="button"
             onClick={onSwitchToManual}
-            className="text-sm font-medium text-slate-700 underline hover:text-slate-900"
+            className="rounded text-sm font-medium text-slate-800 underline hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
             Enter workloads manually instead
           </button>
@@ -97,7 +97,7 @@ export function IntakeBox({
           <button
             type="submit"
             disabled={isLoading || text.trim().length === 0}
-            className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? "Extracting Workloads..." : "Extract & Review Workloads"}
           </button>

@@ -129,7 +129,7 @@ export function TokenDietApp() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -144,6 +144,7 @@ export function TokenDietApp() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              aria-pressed={workspace.mode === "intake"}
               onClick={() =>
                 setWorkspace((prev) => ({
                   ...prev,
@@ -151,16 +152,17 @@ export function TokenDietApp() {
                   updatedAt: new Date().toISOString(),
                 }))
               }
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                 workspace.mode === "intake"
                   ? "bg-slate-900 text-white"
-                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
               }`}
             >
               Plain-English Intake
             </button>
             <button
               type="button"
+              aria-pressed={workspace.mode === "manual"}
               onClick={() =>
                 setWorkspace((prev) => ({
                   ...prev,
@@ -168,10 +170,10 @@ export function TokenDietApp() {
                   updatedAt: new Date().toISOString(),
                 }))
               }
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                 workspace.mode === "manual"
                   ? "bg-slate-900 text-white"
-                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
               }`}
             >
               Manual Form
@@ -190,7 +192,7 @@ export function TokenDietApp() {
                   updatedAt: new Date().toISOString(),
                 });
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               Reset Sample
             </button>

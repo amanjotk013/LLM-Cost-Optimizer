@@ -35,7 +35,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
             <button
               type="button"
               onClick={onEdit}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               Edit Workload Lines
             </button>
@@ -44,22 +44,22 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
               Current Baseline
             </div>
             <div className="mt-1 font-mono text-2xl font-bold text-slate-900">
               {formatUsd(report.baselineMonthlyUsd)}
-              <span className="text-xs font-normal text-slate-600">/mo</span>
+              <span className="text-xs font-normal text-slate-700">/mo</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
               Optimized Spend
             </div>
             <div className="mt-1 font-mono text-2xl font-bold text-emerald-800">
               {formatUsd(report.finalMonthlyUsd)}
-              <span className="text-xs font-normal text-slate-600">/mo</span>
+              <span className="text-xs font-normal text-slate-700">/mo</span>
             </div>
           </div>
 
@@ -74,12 +74,12 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
               Annualized Impact
             </div>
             <div className="mt-1 font-mono text-2xl font-bold text-slate-900">
               {formatUsd(annualizedSavings)}
-              <span className="text-xs font-normal text-slate-600">/yr</span>
+              <span className="text-xs font-normal text-slate-700">/yr</span>
             </div>
           </div>
         </div>
@@ -114,9 +114,12 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                       {line.result.status === "optimizable" ? "Optimizable" : "Efficient"}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Current: <span className="font-semibold">{currentModel?.display_name}</span> •{" "}
-                    {line.result.input.requestsPerMonth.toLocaleString("en-US")} req/mo •{" "}
+                  <p className="mt-1 text-xs text-slate-700">
+                    Current:{" "}
+                    <span className="font-semibold">
+                      {currentModel?.display_name ?? line.result.input.modelId}
+                    </span>{" "}
+                    • {line.result.input.requestsPerMonth.toLocaleString("en-US")} req/mo •{" "}
                     {line.result.input.avgInputTokens} in / {line.result.input.avgOutputTokens} out
                     tokens
                   </p>
@@ -129,7 +132,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                       {formatUsd(line.result.finalMonthlyUsd)}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-emerald-700">
+                  <div className="text-xs font-semibold text-emerald-800">
                     Save {formatUsd(line.result.totalSavingsMonthlyUsd)}/mo (
                     {line.result.savingsPercent}%)
                   </div>
@@ -164,13 +167,25 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-600">
-                      <th className="py-2 pr-3 font-semibold">Top Eligible Models</th>
-                      <th className="py-2 pr-3 font-semibold">Tier</th>
-                      <th className="py-2 pr-3 font-semibold">Rate (In / Out per 1M)</th>
-                      <th className="py-2 pr-3 text-right font-semibold">Est. Monthly</th>
-                      <th className="py-2 pr-3 text-right font-semibold">vs. Current</th>
-                      <th className="py-2 text-right font-semibold">Source</th>
+                    <tr className="border-b border-slate-200 text-slate-700">
+                      <th scope="col" className="py-2 pr-3 font-semibold">
+                        Top Eligible Models
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-semibold">
+                        Tier
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-semibold">
+                        Rate (In / Out per 1M)
+                      </th>
+                      <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                        Est. Monthly
+                      </th>
+                      <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                        vs. Current
+                      </th>
+                      <th scope="col" className="py-2 text-right font-semibold">
+                        Source
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

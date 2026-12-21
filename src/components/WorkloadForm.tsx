@@ -352,9 +352,9 @@ export function WorkloadForm({
                       cacheablePrefixShare: Number(e.target.value) / 100,
                     })
                   }
-                  className="mt-2 w-full accent-emerald-700"
+                  className="mt-2 w-full accent-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                 />
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-slate-700">
                   Share of input tokens reused across requests (system prompt, docs).
                 </p>
               </div>
@@ -384,14 +384,14 @@ export function WorkloadForm({
                       batchEligible: share > 0,
                     });
                   }}
-                  className="mt-2 w-full accent-emerald-700"
+                  className="mt-2 w-full accent-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                 />
                 <label className="mt-2 flex items-center gap-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={Boolean(line.committedEligible)}
                     onChange={(e) => updateLine(line.id, { committedEligible: e.target.checked })}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                   />
                   Committed capacity eligible (20% last)
                 </label>
@@ -405,14 +405,14 @@ export function WorkloadForm({
         <button
           type="button"
           onClick={addLine}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
         >
           + Add Another Workload Line
         </button>
 
         <button
           type="submit"
-          className="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 focus:outline-none"
+          className="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
         >
           {submitLabel}
         </button>
