@@ -76,3 +76,5 @@
 
 - Add production environment variables in Vercel and apply `supabase/migrations/001_init.sql`.
 - Run Lighthouse mobile against the live Vercel URL and paste scores/screenshot paths into `README.md`.
+
+- **Render Deployment Prep**: Added `render.yaml` Blueprint, `.nvmrc` (`22`), `engines.node >= 22.0.0`, `RENDER_EXTERNAL_URL` + `x-forwarded-host` fallback in `src/app/layout.tsx` and `src/app/api/leads/route.ts`, and Render deploy instructions in `README.md`.

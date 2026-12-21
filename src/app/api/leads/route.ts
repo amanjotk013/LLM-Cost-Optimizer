@@ -6,9 +6,15 @@ import { isHoneypotTriggered, LeadCaptureRequestSchema } from "@/lib/leads-schem
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 function getSiteOrigin(req: NextRequest): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim();
   if (configured) {
     return configured.startsWith("http") ? configured.replace(/\/$/, "") : `https://${configured}`;
+  }
+  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`;
   }
   return req.nextUrl.origin;
 }

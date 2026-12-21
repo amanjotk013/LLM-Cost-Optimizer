@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 
 const rawSiteUrl =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  process.env.RENDER_EXTERNAL_URL?.trim() ||
   process.env.VERCEL_URL?.trim() ||
   "http://localhost:3000";
 const siteUrl = rawSiteUrl.startsWith("http") ? rawSiteUrl : `https://${rawSiteUrl}`;

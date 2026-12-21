@@ -32,6 +32,19 @@ npm test
 npm run build
 ```
 
+## Deploy on Render
+
+A Render Blueprint is included in [`render.yaml`](render.yaml) (configured for Node 22 on the free web service tier):
+
+1. In the Render Dashboard, choose **New + -> Blueprint** (or **New Web Service**) and connect `amanjotk013/LLM-Cost-Optimizer` (`main`).
+2. Confirm settings:
+   - **Runtime**: Node (`22`, also pinned via `.nvmrc` and `package.json` `engines`)
+   - **Build Command**: `npm ci && npm run build`
+   - **Start Command**: `npm start`
+   - **Health Check Path**: `/`
+3. Add the environment variables from the table below in Render's **Environment** tab (`RENDER_EXTERNAL_URL` is also automatically used as a fallback for `metadataBase` and emailed `/r/[id]` links if `NEXT_PUBLIC_SITE_URL` is left unset).
+4. Note: Render Free tier web services spin down after 15 minutes of inactivity (cold start on first request).
+
 ## Environment Variables
 
 | Variable                        | Required                   | Purpose                                                                                                       |
