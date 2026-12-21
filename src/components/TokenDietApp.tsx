@@ -12,7 +12,7 @@ import {
 } from "@/lib/workspace-defaults";
 import { Badge } from "./Badge";
 import { IntakeBox } from "./IntakeBox";
-import { StepIndicator } from "./StepIndicator";
+import { StepIndicator, type StepId } from "./StepIndicator";
 
 const WorkloadForm = dynamic(() => import("./WorkloadForm").then((m) => m.WorkloadForm), {
   loading: () => (
@@ -186,9 +186,30 @@ export function TokenDietApp() {
     }
   };
 
+  const handleSelectStep = (step: StepId) => {
+    setCalculationError(null);
+    if (step === "describe") {
+      setWorkspace((prev) => ({
+        ...prev,
+        mode: "intake",
+        updatedAt: new Date().toISOString(),
+      }));
+      return;
+    }
+    if (step === "review") {
+      setWorkspace((prev) => ({
+        ...prev,
+        mode: Object.keys(prev.provenanceByLineId).length > 0 ? "review" : "manual",
+        updatedAt: new Date().toISOString(),
+      }));
+      return;
+    }
+    void handleCalculate();
+  };
+
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <StepIndicator mode={workspace.mode} />
+      <StepIndicator mode={workspace.mode} onSelectStep={handleSelectStep} />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
