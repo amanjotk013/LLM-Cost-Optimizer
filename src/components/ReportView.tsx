@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { MultiLineReport } from "@/engine/types";
 import { getCatalogModel, TASK_TYPES } from "@/lib/catalog-client";
+import { AnimatedCurrency } from "./AnimatedCurrency";
 import { Badge } from "./Badge";
+import { StickyShareButton } from "./StickyShareButton";
 import { WaterfallChart } from "./WaterfallChart";
 
 function formatUsd(amount: number): string {
@@ -42,8 +44,27 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        {/* Oversized annual-savings hero + 3 supporting metric cards */}
+        <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/90 via-white to-emerald-50/50 p-6 shadow-sm">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                Estimated Annual Savings
+              </div>
+              <div className="mt-1 font-mono text-4xl font-extrabold tracking-tight text-amber-800 sm:text-5xl">
+                <AnimatedCurrency amount={annualizedSavings} />
+                <span className="ml-1.5 text-lg font-semibold text-amber-900">/yr</span>
+              </div>
+            </div>
+            <Badge variant="amber">
+              {report.savingsPercent}% total reduction across {report.lines.length} line
+              {report.lines.length === 1 ? "" : "s"}
+            </Badge>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
               Current Baseline
             </div>
@@ -53,7 +74,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
               Optimized Spend
             </div>
@@ -63,23 +84,15 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs">
-            <div className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-900">
               Monthly Savings
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-emerald-900">
+            <div className="mt-1 font-mono text-2xl font-bold text-amber-800">
               {formatUsd(report.totalSavingsMonthlyUsd)}
-              <span className="ml-1.5 text-sm font-semibold">({report.savingsPercent}%)</span>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              Annualized Impact
-            </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-slate-900">
-              {formatUsd(annualizedSavings)}
-              <span className="text-xs font-normal text-slate-700">/yr</span>
+              <span className="ml-1.5 text-sm font-semibold text-amber-900">
+                ({report.savingsPercent}%)
+              </span>
             </div>
           </div>
         </div>
@@ -107,7 +120,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
           return (
             <article
               key={line.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
@@ -133,17 +146,17 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                   </p>
                 </div>
 
-                <div className="text-right font-mono">
+                <div className="flex flex-col items-end gap-1.5 text-right font-mono">
                   <div className="text-sm font-bold text-slate-900">
                     {formatUsd(line.result.baselineMonthlyUsd)} →{" "}
                     <span className="text-emerald-800">
                       {formatUsd(line.result.finalMonthlyUsd)}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-emerald-800">
+                  <Badge variant="amber">
                     Save {formatUsd(line.result.totalSavingsMonthlyUsd)}/mo (
                     {line.result.savingsPercent}%)
-                  </div>
+                  </Badge>
                 </div>
               </div>
 
@@ -165,7 +178,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                 {line.result.waterfall
                   .filter((w) => w.applied)
                   .map((w) => (
-                    <Badge key={w.lever} variant="emerald">
+                    <Badge key={w.lever} variant="amber">
                       {w.label}: -{formatUsd(w.savingsMonthlyUsd)}
                     </Badge>
                   ))}
@@ -218,9 +231,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                         </td>
                         <td
                           className={`py-2 pr-3 text-right font-mono font-semibold ${
-                            candidate.savingsVsCurrentUsd > 0
-                              ? "text-emerald-700"
-                              : "text-slate-600"
+                            candidate.savingsVsCurrentUsd > 0 ? "text-amber-800" : "text-slate-700"
                           }`}
                         >
                           {candidate.savingsVsCurrentUsd > 0
@@ -234,7 +245,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                             href={candidate.sourceUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium text-emerald-700 underline hover:text-emerald-900"
+                            className="font-medium text-emerald-800 underline hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                           >
                             Pricing
                           </a>
@@ -250,6 +261,8 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
       </section>
 
       {afterResultsSlot}
+
+      <StickyShareButton />
     </div>
   );
 }

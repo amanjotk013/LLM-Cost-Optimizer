@@ -10,7 +10,7 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
   return (
     <section
       aria-labelledby="waterfall-heading"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
@@ -21,9 +21,12 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
             Levers apply sequentially and sum exactly to baseline minus final spend.
           </p>
         </div>
-        <span className="font-mono text-xs font-medium text-slate-700">
-          {formatUsd(report.baselineMonthlyUsd)} − {formatUsd(report.totalSavingsMonthlyUsd)} ={" "}
-          {formatUsd(report.finalMonthlyUsd)}
+        <span className="font-mono text-xs font-medium text-slate-800">
+          {formatUsd(report.baselineMonthlyUsd)} −{" "}
+          <span className="font-bold text-amber-800">
+            {formatUsd(report.totalSavingsMonthlyUsd)}
+          </span>{" "}
+          = <span className="font-bold text-emerald-800">{formatUsd(report.finalMonthlyUsd)}</span>
         </span>
       </div>
 
@@ -46,13 +49,15 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
             Baseline Monthly Spend
           </div>
           <div className="sm:col-span-6">
-            <div className="h-6 w-full rounded bg-slate-100 p-0.5">
+            <div className="relative h-7 w-full rounded-lg bg-slate-100 p-0.5">
               <div
-                className="h-full rounded bg-slate-700 transition-all"
+                className="flex h-full items-center justify-end rounded-md bg-gradient-to-r from-slate-700 to-slate-800 px-2 font-mono text-[11px] font-semibold text-white transition-all"
                 style={{
                   width: `${report.baselineMonthlyUsd > 0 ? 100 : 0}%`,
                 }}
-              />
+              >
+                {report.baselineMonthlyUsd > 0 ? formatUsd(report.baselineMonthlyUsd) : ""}
+              </div>
             </div>
           </div>
           <div className="text-right font-mono text-xs font-semibold text-slate-900 sm:col-span-2">
@@ -67,18 +72,26 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
 
           return (
             <div key={step.lever} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
-              <div className="text-xs text-slate-800 sm:col-span-4">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-800 sm:col-span-4">
                 <span className="font-medium text-slate-900">{step.label}</span>
-                {!step.applied && <span className="ml-1.5 text-slate-700">(not applied)</span>}
+                {!step.applied ? (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    not applied
+                  </span>
+                ) : (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-800">
+                    -{formatUsd(step.savingsMonthlyUsd)}
+                  </span>
+                )}
               </div>
               <div className="sm:col-span-6">
-                <div className="relative h-6 w-full rounded bg-slate-100 p-0.5">
+                <div className="relative h-7 w-full rounded-lg bg-slate-100 p-0.5">
                   {step.savingsMonthlyUsd > 0 ? (
                     <div
-                      className="h-full rounded bg-emerald-700 transition-all"
+                      className="h-full rounded-md bg-gradient-to-r from-amber-600 to-emerald-700 transition-all"
                       style={{
                         marginLeft: `${Math.min(100, offsetPct)}%`,
-                        width: `${Math.max(1.5, Math.min(100 - offsetPct, dropPct))}%`,
+                        width: `${Math.max(2, Math.min(100 - offsetPct, dropPct))}%`,
                       }}
                     />
                   ) : (
@@ -89,8 +102,8 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
                 </div>
               </div>
               <div
-                className={`text-right font-mono text-xs font-semibold sm:col-span-2 ${
-                  step.savingsMonthlyUsd > 0 ? "text-emerald-800" : "text-slate-700"
+                className={`text-right font-mono text-xs font-bold sm:col-span-2 ${
+                  step.savingsMonthlyUsd > 0 ? "text-amber-800" : "text-slate-700"
                 }`}
               >
                 {step.savingsMonthlyUsd > 0 ? `-${formatUsd(step.savingsMonthlyUsd)}` : "$0.00"}
@@ -105,9 +118,9 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
             Optimized Monthly Spend
           </div>
           <div className="sm:col-span-6">
-            <div className="h-6 w-full rounded bg-slate-100 p-0.5">
+            <div className="relative h-7 w-full rounded-lg bg-slate-100 p-0.5">
               <div
-                className="h-full rounded bg-emerald-700 transition-all"
+                className="flex h-full items-center rounded-md bg-gradient-to-r from-emerald-800 to-emerald-600 px-2 font-mono text-[11px] font-semibold text-white transition-all"
                 style={{
                   width: `${
                     report.finalMonthlyUsd > 0
@@ -115,7 +128,9 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
                       : 0
                   }%`,
                 }}
-              />
+              >
+                {report.finalMonthlyUsd > 0 ? formatUsd(report.finalMonthlyUsd) : ""}
+              </div>
             </div>
           </div>
           <div className="text-right font-mono text-xs font-bold text-emerald-900 sm:col-span-2">
@@ -155,7 +170,7 @@ export function WaterfallChart({ report }: { report: MultiLineReport }) {
                     {step.label}
                   </th>
                   <td className="py-1.5 pr-3 text-right">{formatUsd(step.beforeMonthlyUsd)}</td>
-                  <td className="py-1.5 pr-3 text-right font-semibold text-emerald-800">
+                  <td className="py-1.5 pr-3 text-right font-semibold text-amber-800">
                     -{formatUsd(step.savingsMonthlyUsd)}
                   </td>
                   <td className="py-1.5 text-right">{formatUsd(step.afterMonthlyUsd)}</td>
