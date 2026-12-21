@@ -23,3 +23,8 @@ Notes on AI-assisted mistakes, tool friction, and fixes during TokenDiet develop
 1. **Missed `isRemovedModel` block on first `edit_file`**: A target whitespace mismatch caused one `WorkloadForm.tsx` edit to fail while dependent edits succeeded, caught by `tsc --noEmit` (`Cannot find name 'isRemovedModel'`). Applied the missing empty-state and alert block cleanly.
 2. **Resend `{ data, error }` return convention**: Initially relied only on `try/catch` around `resend.emails.send`, missing non-throwing `{ error }` returns from the Resend SDK. Fixed and covered with a mocked Resend failure test in `tests/edge-cases.test.ts`.
 3. **Low-contrast slate placeholders & secondary labels**: Initial Tailwind classes used `placeholder:text-slate-400` and `text-slate-600` inside `slate-50`/`slate-100` surfaces; upgraded to `placeholder:text-slate-500` and `text-slate-700`/`emerald-800` for WCAG AA contrast.
+
+## 2026-12-21 — Session 4
+
+1. **Dynamic-import leak of Zod into `/` initial bundle**: Code-splitting `WorkloadForm` and `DynamicReportSection` still left Zod bundled on `/` because `TokenDietApp.tsx` statically imported `src/lib/storage.ts` (which imported `zod` and `@/engine/types`) and `IntakeBox.tsx` imported `MAX_INTAKE_CHARS` from `src/lib/intake-schema.ts`. Splitting zero-Zod `src/lib/workspace-defaults.ts` and dynamically importing `src/lib/storage.ts` removed Zod from the initial `/` payload.
+2. **Redundant post-hydration `setHydrated(true)` state**: Keeping `hydrated` as React state triggered an immediate re-render after mount even when `localStorage` was empty; switching to `hydratedRef` removed both the extra render and the `react-hooks/set-state-in-effect` suppression.

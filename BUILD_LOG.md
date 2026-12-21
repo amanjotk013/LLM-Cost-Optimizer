@@ -78,3 +78,21 @@
 - Run Lighthouse mobile against the live Vercel URL and paste scores/screenshot paths into `README.md`.
 
 - **Render Deployment Prep**: Added `render.yaml` Blueprint, `.nvmrc` (`22`), `engines.node >= 22.0.0`, `RENDER_EXTERNAL_URL` + `x-forwarded-host` fallback in `src/app/layout.tsx` and `src/app/api/leads/route.ts`, and Render deploy instructions in `README.md`.
+
+## Session 4 — 2026-12-21 (Visual Polish Pass & Mobile Lighthouse Optimization)
+
+### What Shipped
+
+- **Hero, Sample Card, Trust Row & Stepper (`124dc92`)**: Added `HeroSection.tsx` (green-to-white gradient, brand-highlighted headline, trust pill row using `PRICE_VERSION` and `PROVIDERS.length`, and static `"Sample Report"` teaser card with `$14,200/mo → $5,900/mo`, `$99,600/yr`, and mini waterfall bars) and `StepIndicator.tsx` (`Describe`, `Review`, `Report`), keeping Plain-English Intake as the default tab.
+- **Neutral Info Strip & Preserved Text Toggle (`bacb912`)**: Replaced the yellow AI-disabled banner in `TokenDietApp.tsx` with a slim neutral info strip with an icon and a collapsible `"Show my description"` toggle, reserving yellow styling for true errors (`fallbackIsError`).
+- **Workload Card Polish (`2ec4b28`)**: Styled `WorkloadForm.tsx` cards with `rounded-2xl`, soft shadow, hover state, a segmented quality requirement control, slider value chips, and a live `"Current spend"` chip per line computed via `computeModelMonthlyDollars`.
+- **Report Polish & Count-Up (`f4d4816`)**: Added `AnimatedCurrency.tsx` (count-up honoring `prefers-reduced-motion`), `StickyShareButton.tsx`, gradient waterfall bars with lever labels in `WaterfallChart.tsx`, amber savings emphasis, and per-line savings badges in `ReportView.tsx`.
+- **Initial Bundle & Hydration Optimization (`54e819c`)**: Kept `Navbar` and `HeroSection` as Server Components in `src/app/page.tsx`, removed redundant runtime Zod parsing on static catalog JSON (`src/lib/catalog-client.ts`), code-split `WorkloadForm` and `DynamicReportSection` via `next/dynamic`, separated zero-Zod `src/lib/workspace-defaults.ts` from `src/lib/storage.ts` so Zod loads lazily only when saved state exists or changes, and switched `hydrated` gating in `TokenDietApp.tsx` to a ref.
+
+### What Was Hard / Friction Points
+
+- **Mobile Lighthouse TBT Bottleneck**: Initial Lighthouse mobile runs scored `Performance: 71` (`TBT: 2,300 ms`) even after code-splitting `WorkloadForm` and `DynamicReportSection`, because `TokenDietApp.tsx` still pulled `zod` into the initial `/` bundle via `src/lib/storage.ts` and ran a redundant post-hydration `setHydrated(true)` re-render. Extracting `src/lib/workspace-defaults.ts` and moving storage/Zod imports into dynamic `import()` raised local warmed mobile Lighthouse scores to `Performance: 85` (`FCP: 1.5 s`, `LCP: 1.5 s`, `TBT: 550 ms`, `CLS: 0`, `Speed Index: 2.1 s`), `Accessibility: 100`, `Best Practices: 100`, `SEO: 100`.
+
+### What's Next
+
+- Monitor the automated Render redeploy from `main` and optionally run Lighthouse mobile against the live Render URL once deployed.
