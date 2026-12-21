@@ -1,6 +1,7 @@
 "use client";
 
 import type { TaskTypeId } from "@/data/schemas";
+import { centsToUsd, computeModelMonthlyDollars, toCents } from "@/engine/baseline";
 import type { NormalizedWorkloadLineInput } from "@/engine/types";
 import {
   getCatalogModel,
@@ -104,11 +105,24 @@ export function WorkloadForm({
         const provenance = provenanceByLineId[line.id] ?? {};
         const prefixPct = Math.round((line.cacheablePrefixShare ?? 0.5) * 100);
         const batchPct = Math.round((line.batchableShare ?? (line.batchEligible ? 1 : 0)) * 100);
+        const currentSpendUsd = !isRemovedModel
+          ? centsToUsd(
+              toCents(
+                computeModelMonthlyDollars(
+                  line.modelId,
+                  line.requestsPerMonth,
+                  line.avgInputTokens,
+                  line.avgOutputTokens,
+                  1,
+                ),
+              ),
+            )
+          : null;
 
         return (
           <section
             key={line.id}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:border-emerald-200 hover:shadow-md sm:p-6"
             aria-label={`Workload line ${index + 1}`}
           >
             {isRemovedModel && (
@@ -137,9 +151,19 @@ export function WorkloadForm({
                 <FieldBadge confidence={provenance.name} show={showEstimatedBadges} />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {currentSpendUsd !== null && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-semibold text-emerald-900">
+                    Current spend: $
+                    {currentSpendUsd.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                    /mo
+                  </span>
+                )}
                 {currentPrice && (
-                  <span className="font-mono text-xs text-slate-600">
+                  <span className="font-mono text-xs text-slate-700">
                     ${currentPrice.input_per_1m} in / ${currentPrice.output_per_1m} out per 1M
                   </span>
                 )}
@@ -147,7 +171,7 @@ export function WorkloadForm({
                   <button
                     type="button"
                     onClick={() => removeLine(line.id)}
-                    className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                   >
                     Remove
                   </button>
@@ -332,34 +356,53 @@ export function WorkloadForm({
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
-              {/* Quality Requirement */}
+              {/* Quality Requirement (Segmented Control) */}
               <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label
-                    htmlFor={`${line.id}-quality`}
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span
+                    id={`${line.id}-quality-label`}
                     className="text-xs font-semibold uppercase tracking-wide text-slate-700"
                   >
                     Quality Requirement
-                  </label>
+                  </span>
                   <FieldBadge confidence={provenance.mustStayFrontier} show={showEstimatedBadges} />
                 </div>
-                <select
-                  id={`${line.id}-quality`}
-                  value={line.mustStayFrontier ? "frontier" : "flexible"}
-                  onChange={(e) =>
-                    updateLine(line.id, { mustStayFrontier: e.target.value === "frontier" })
-                  }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                <div
+                  role="group"
+                  aria-labelledby={`${line.id}-quality-label`}
+                  className="grid grid-cols-2 rounded-lg border border-slate-300 bg-slate-100 p-1"
                 >
-                  <option value="flexible">Flexible (allow downgrade / routing)</option>
-                  <option value="frontier">Must stay frontier (lock quality tier)</option>
-                </select>
-                <label className="mt-2 flex items-center gap-2 text-xs text-slate-700">
+                  <button
+                    type="button"
+                    aria-pressed={!line.mustStayFrontier}
+                    onClick={() => updateLine(line.id, { mustStayFrontier: false })}
+                    className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                      !line.mustStayFrontier
+                        ? "bg-white text-slate-900 shadow-2xs"
+                        : "text-slate-700 hover:text-slate-950"
+                    }`}
+                  >
+                    Flexible
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(line.mustStayFrontier)}
+                    onClick={() => updateLine(line.id, { mustStayFrontier: true })}
+                    className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                      line.mustStayFrontier
+                        ? "bg-emerald-800 text-white shadow-2xs"
+                        : "text-slate-700 hover:text-slate-950"
+                    }`}
+                  >
+                    Must stay frontier
+                  </button>
+                </div>
+                <label className="mt-2.5 flex items-center gap-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={Boolean(line.sameProviderOnly)}
                     onChange={(e) => updateLine(line.id, { sameProviderOnly: e.target.checked })}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                   />
                   Keep same provider only
                 </label>
@@ -372,12 +415,17 @@ export function WorkloadForm({
                     htmlFor={`${line.id}-prefix`}
                     className="text-xs font-semibold uppercase tracking-wide text-slate-700"
                   >
-                    Repeated-Prefix Share ({prefixPct}%)
+                    Repeated-Prefix Share
                   </label>
-                  <FieldBadge
-                    confidence={provenance.cacheablePrefixShare}
-                    show={showEstimatedBadges}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-900">
+                      {prefixPct}%
+                    </span>
+                    <FieldBadge
+                      confidence={provenance.cacheablePrefixShare}
+                      show={showEstimatedBadges}
+                    />
+                  </div>
                 </div>
                 <input
                   id={`${line.id}-prefix`}
@@ -405,9 +453,14 @@ export function WorkloadForm({
                     htmlFor={`${line.id}-batch`}
                     className="text-xs font-semibold uppercase tracking-wide text-slate-700"
                   >
-                    Batchable Share ({batchPct}%)
+                    Batchable Share
                   </label>
-                  <FieldBadge confidence={provenance.batchableShare} show={showEstimatedBadges} />
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-900">
+                      {batchPct}%
+                    </span>
+                    <FieldBadge confidence={provenance.batchableShare} show={showEstimatedBadges} />
+                  </div>
                 </div>
                 <input
                   id={`${line.id}-batch`}
