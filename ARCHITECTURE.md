@@ -1,44 +1,64 @@
-# TokenDiet Architecture & Abuse Protection (`ARCHITECTURE.md`)
+# TokenDiet Architecture (`ARCHITECTURE.md`)
 
-## 1. Core Architectural Principle
+## 1. System Diagram
 
-All cost calculations, tier filtering, caching hit-rate math, batch discounts, committed capacity discounts, top-3 comparisons, and one-sentence explanations are **100% deterministic TypeScript** (`src/engine/`).
+```mermaid
+flowchart TD
+  U["User Browser (Plain-English or Manual)"] -->|"POST /api/intake (<=1500 chars)"| RL["Upstash Rate Limit & $2/day Cap"]
+  RL -->|"AI_ENABLED=true & under cap"| G["Gemini 3.5 Flash-Lite (8s timeout, 1 retry)"]
+  RL -->|"Cap hit / AI disabled / timeout"| MAN["Manual Mode Fallback (Text Preserved)"]
+  G -->|"Zod-validated JSON (stated/inferred)"| REV["Review Screen (Estimated Badges)"]
+  REV -->|"User confirms lines"| ENG["Deterministic TS Engine (src/engine/)"]
+  U -->|"Manual Form + localStorage"| ENG
+  ENG -->|"Waterfall + Top-3 + Reasons"| RPT["Report View + Conditional CTA"]
+  RPT -->|"POST /api/reports"| SB["Supabase reports (RLS: public SELECT)"]
+  RPT -->|"POST /api/leads (honeypot + RL)"| SB2["Supabase leads (service-role only)"]
+  RPT -->|"Resend email"| EM["Public Link /r/[id]"]
+  SB --> PUB["GET /r/[id] + GET /api/og/[id]"]
+```
 
-An LLM (`gemini-3.5-flash-lite`) is used **only** for optional plain-English workload extraction (`POST /api/intake`), returning strict Zod-validated JSON where every extracted field is tagged `"stated"` or `"inferred"`. Users review and edit `"Estimated"` fields before any cost calculation executes.
+## 2. End-to-End Data Flow
 
-## 2. Data Flow
+1. **Intake & Local Persistence**: Users either describe their stack in plain English (`IntakeBox.tsx`) or enter workload lines directly (`WorkloadForm.tsx`). Workspace state persists to `localStorage` under `tokendiet:workspace:v1` using `StoredWorkspaceSchema` (`src/lib/storage.ts`).
+2. **Pre-Calculation Review**: When `POST /api/intake` succeeds, `TokenDietApp.tsx` switches to `mode === "review"` with `"Estimated"` / `"Stated"` badges on every field **before** any cost engine function runs.
+3. **Deterministic Engine (`src/engine/`)**:
+   - `baseline.ts`: computes monthly USD in integer cents from verified rates in `data/pricing.json`.
+   - `structural.ts`: compares 100% downgrade vs. task-specific fast/heavy routing from `data/tiers.json`, picking the lower cost (unless `mustStayFrontier` locks the model).
+   - `caching.ts`: models warm-cache hit probability via $1 - e^{-\lambda \cdot \text{ttl}}$ from monthly request density against provider TTL, evaluated strictly on active post-structural models (and skipped if write overhead exceeds hit savings).
+   - `batch.ts`: applies `price.batch_discount` scaled by `batchableShare`.
+   - `committed.ts`: applies a flat `20%` discount last.
+   - `optimize.ts` / `multi.ts`: aggregates the 4-lever waterfall (`sum(levers) === baseline - final`), flags `< $50/mo` or already-cheapest workloads as `"efficient"`, and attaches template reasons (`reasons.ts`) plus Top-3 comparisons (`top3.ts`).
+4. **Public Snapshots & Lead Capture**:
+   - `POST /api/reports` recomputes the report server-side and stores `{ lines, result, price_version }` in `public.reports`.
+   - `GET /r/[id]` reads only `public.reports` (`anon` RLS policy) inside `<Suspense>` and serves dynamic OpenGraph/Twitter images via `GET /api/og/[id]` (`@vercel/og`).
+   - `POST /api/leads` enforces honeypot filtering (`website`), per-IP rate limiting, inserts into `public.leads` via `SUPABASE_SERVICE_ROLE_KEY`, and emails the `/r/[id]` link via Resend (returning a copyable link + warning if email delivery fails).
 
-1. **Input**: Plain-English description (up to 1,500 chars via `POST /api/intake`) or direct multi-line manual entry (`src/components/WorkloadForm.tsx`), persisted to `localStorage` with Zod-validated restore (`src/lib/storage.ts`).
-2. **Review**: Extracted lines render with `"Estimated"` / `"Stated"` badges (`mode === "review"`) prior to cost execution.
-3. **Deterministic Engine**: `optimizeMultiLine` computes:
-   - `baseline`
-   - `structural` (`downgrade` vs `routing`, picking the lower cost; blocked when `mustStayFrontier` is true)
-   - `caching` (Poisson warm-cache hit rate against provider TTL on active post-structural models only; `0` for replaced models)
-   - `batch` (provider batch discount scaled by `batchableShare`)
-   - `committed` (flat 20% discount applied last)
-   - Waterfall invariant: sum of lever savings equals `baseline - final` in integer cents.
-4. **Persistence & Sharing**:
-   - `POST /api/reports` stores immutable report snapshots (`lines`, `result`, `price_version`, `created_at`) in Supabase `reports`.
-   - `GET /r/[id]` renders public snapshot pages using `anon` RLS read access only (no `email` or `company` fields ever leave `leads`).
-   - `GET /api/og/[id]` generates dynamic `1200x630` OpenGraph / Twitter cards via `@vercel/og`.
+## 3. Stack Rationale
 
-## 3. Abuse Protection (`src/lib/abuse.ts`)
+- **Next.js App Router + TypeScript strict**: Colocates SSR public report routes (`/r/[id]`), OG image generation, and serverless API endpoints in one deployable unit.
+- **Zod**: Enforces schema boundaries at every untrusted edge: static pricing JSON (`src/data/schemas.ts`), `localStorage` restore, `/api/intake` LLM output, `/api/reports`, and `/api/leads`.
+- **Vitest**: Fast deterministic test runner for pricing math, waterfall invariants, intake validation, and API edge cases.
+- **Supabase + RLS**: Public reads touch only `reports` snapshots; `leads` (emails/companies) remain strictly private to server routes.
+- **Upstash Redis**: Serverless HTTP-based rate limiting and atomic UTC-daily spend tracking with zero connection-pool overhead.
+- **Resend + `@vercel/og`**: Transactional link delivery and dynamic `1200x630` PNG social cards with minimal operational setup.
 
-| Control                    | Scope              | Limit                                                         | Behavior on Trigger                                      |
-| :------------------------- | :----------------- | :------------------------------------------------------------ | :------------------------------------------------------- |
-| Input length cap           | `POST /api/intake` | Max `1,500` characters                                        | HTTP `400` validation error                              |
-| Output token cap           | `POST /api/intake` | `maxOutputTokens: 1024`                                       | Truncates runaway generation                             |
-| Timeout & retry            | `POST /api/intake` | `8s` timeout + 1 retry                                        | Falls back to manual mode preserving user text           |
-| Feature flag               | `POST /api/intake` | `AI_ENABLED=true`                                             | Immediate manual-mode fallback with banner               |
-| Per-IP rate limit (intake) | `POST /api/intake` | `10` req / `10 min` sliding window (Upstash)                  | HTTP `429` + manual-mode fallback preserving text        |
-| Per-IP rate limit (leads)  | `POST /api/leads`  | `5` req / `10 min` sliding window (Upstash)                   | HTTP `429` error                                         |
-| Global daily spend cap     | `POST /api/intake` | `$2.00 / UTC day` (`2,000,000` microdollars in Upstash Redis) | Switches UI to manual mode with banner & preserved text  |
-| Honeypot field             | `POST /api/leads`  | Hidden `website` field                                        | Silently accepts (`200`) without DB insert or email send |
+## 4. How Cost and Latency Are Bounded
 
-## 4. Database Security (Supabase RLS)
+| Control                | Limit                                                            | Effect                                                                                                |
+| :--------------------- | :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| Input size cap         | `1,500` chars max                                                | Caps prompt tokens and prevents prompt-stuffing bills (`HTTP 400` above limit).                       |
+| Output token cap       | `maxOutputTokens: 1024`                                          | Bounds Gemini generation cost and response latency.                                                   |
+| Timeout & retry        | `8s` `AbortSignal.timeout` + max `1` retry                       | Prevents serverless function hangs; falls back to manual mode preserving text.                        |
+| Per-IP sliding window  | `10` req / `10m` (`/api/intake`), `5` req / `10m` (`/api/leads`) | Mitigates scripted abuse via Upstash Ratelimit.                                                       |
+| Global daily spend cap | `$2.00 / UTC day` (`2,000,000` microdollars)                     | Stops AI intake cleanly (`reason: "daily_cap_reached"`) and switches UI to manual mode with a banner. |
+| Engine latency         | Pure in-memory math (`<5ms`)                                     | Zero database or network calls during interactive recalculation.                                      |
 
-See [supabase/migrations/001_init.sql](supabase/migrations/001_init.sql):
+## 5. What Changes at 10,000 Reports / Day
 
-- RLS is enabled on both `public.reports` and `public.leads`.
-- `anon` / `authenticated` roles have `SELECT` access **only** on `public.reports`.
-- `public.leads` has zero public policies; inserts occur exclusively server-side via `SUPABASE_SERVICE_ROLE_KEY`.
+At `10,000` reports/day (`~7` reports/min average, ~`30-50` req/min peak):
+
+1. **Caching `/r/[id]` and `/api/og/[id]`**: Add `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800` on immutable report snapshots and generated OG PNGs so Vercel's CDN serves repeat social/link views without hitting Supabase or re-rendering `@vercel/og`.
+2. **Async Email Queue**: Move `resend.emails.send` off the synchronous `POST /api/leads` request path onto a background queue (e.g., Upstash QStash) with retries and dead-letter logging so Resend latency never stalls lead responses.
+3. **Database Scaling & Indexing**: Enable Supabase Supavisor transaction pooling for serverless bursts, add monthly partitioning or cold archival on `reports` (`~300k` rows/month), and enforce deduplication/content-hash keys so identical workload submissions reuse an existing snapshot.
+4. **Atomic Redis Cap Check + Intake Budget**: Replace separate `GET` + `INCRBY` daily spend checks with a single atomic Lua script (`INCRBY` + cap check in one round trip) so concurrent intake bursts cannot overshoot `$2.00` during race windows, and raise/tier the daily cap or move intake behind Turnstile if bots exhaust it.
+5. **Pricing Catalog Versioning**: Store `data/pricing.json` snapshots keyed by `price_version` in object storage/DB so historical `/r/[id]` reports can re-render or compare against current pricing without relying on a single checked-in JSON file.

@@ -63,3 +63,10 @@ Extract structured LLM workload lines from this description:
 {userText}
 """
 ```
+
+## What Didn't Work & Prompt Iterations
+
+1. **Free-form model names led to catalog mismatches**: Initial schema concepts without enumerating exact `modelId` strings allowed the parser to emit aliases (`"claude-opus"`, `"gpt-6"`, `"gemini-flash"`), which failed catalog lookup. Embedding the exact 17 `modelId` strings in the system prompt and enforcing `VALID_MODEL_IDS.has(id)` in `ExtractedModelIdSchema` eliminated unknown-model leaks.
+2. **Flat JSON hid AI guesses from users**: Returning plain `{ modelId, requestsPerMonth, ... }` mixed user-stated numbers with model-guessed defaults. Wrapping every field in `{ value, confidence: "stated" | "inferred" }` enabled the pre-calculation Review screen to badge inferred values `"Estimated"` before running cost math.
+3. **Asking for cost or savings hints polluted extraction**: Including any cost-saving phrasing caused extraction prompts to occasionally include estimated monthly dollar fields or override `mustStayFrontier` with `false`. Stripping all pricing and optimization instructions ("Do NOT compute prices, savings, or recommendations") kept extraction focused and deterministic.
+4. **Markdown code-fence wrapping around JSON**: Even with `responseMimeType: "application/json"`, LLM JSON parsers can occasionally wrap responses in ` ```json ... ``` `. `parseAndValidateIntakeJson` strips leading/trailing Markdown fences before `JSON.parse` and Zod validation, backed by 5 unit tests in `tests/intake-validation.test.ts`.
