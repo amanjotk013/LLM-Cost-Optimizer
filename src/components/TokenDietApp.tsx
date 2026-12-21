@@ -36,6 +36,8 @@ export function TokenDietApp() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [fallbackBanner, setFallbackBanner] = useState<string | null>(null);
+  const [fallbackIsError, setFallbackIsError] = useState(false);
+  const [showPreservedText, setShowPreservedText] = useState(false);
   const [capReached, setCapReached] = useState(false);
   const [calculationError, setCalculationError] = useState<string | null>(null);
 
@@ -95,6 +97,8 @@ export function TokenDietApp() {
   const handleIntakeSubmit = async () => {
     setIntakeError(null);
     setFallbackBanner(null);
+    setFallbackIsError(false);
+    setShowPreservedText(false);
     setIsExtracting(true);
 
     try {
@@ -127,6 +131,7 @@ export function TokenDietApp() {
         if (data.reason === "daily_cap_reached") {
           setCapReached(true);
         }
+        setFallbackIsError(data.reason !== "ai_disabled");
         setFallbackBanner(
           data.message ?? "Switched to manual mode. Your original description is preserved below.",
         );
@@ -138,6 +143,7 @@ export function TokenDietApp() {
         }));
       }
     } catch {
+      setFallbackIsError(true);
       setFallbackBanner(
         "Network error reaching AI intake. Switched to manual entry with your text preserved.",
       );
@@ -223,17 +229,66 @@ export function TokenDietApp() {
 
         {fallbackBanner && (
           <div
-            role={capReached ? "alert" : "status"}
-            className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            role={fallbackIsError ? "alert" : "status"}
+            className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+              fallbackIsError
+                ? "border-amber-300 bg-amber-50 text-amber-950"
+                : "border-slate-200 bg-white text-slate-800 shadow-2xs"
+            }`}
           >
-            {capReached && (
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-amber-900">
-                Daily AI Spend Cap Reached — Manual Mode Active
-              </p>
-            )}
-            <p className="font-semibold">{fallbackBanner}</p>
-            {workspace.intakeText && (
-              <p className="mt-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-xs text-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                {!fallbackIsError ? (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-700"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-800"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
+                <div>
+                  {capReached && (
+                    <p className="mb-0.5 text-xs font-bold uppercase tracking-wide text-amber-900">
+                      Daily AI Spend Cap Reached — Manual Mode Active
+                    </p>
+                  )}
+                  <p className="font-medium">{fallbackBanner}</p>
+                </div>
+              </div>
+
+              {workspace.intakeText && (
+                <button
+                  type="button"
+                  aria-expanded={showPreservedText}
+                  onClick={() => setShowPreservedText((v) => !v)}
+                  className="shrink-0 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                >
+                  {showPreservedText ? "Hide my description" : "Show my description"}
+                </button>
+              )}
+            </div>
+
+            {workspace.intakeText && showPreservedText && (
+              <p className="mt-2.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
                 <span className="font-semibold">Your preserved description:</span>{" "}
                 {workspace.intakeText}
               </p>
