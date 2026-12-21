@@ -1,19 +1,19 @@
 import modelsRaw from "../../data/models.json";
 import pricingRaw from "../../data/pricing.json";
 import tiersRaw from "../../data/tiers.json";
-import {
-  ModelsFileSchema,
-  PricingFileSchema,
-  TiersFileSchema,
-  type ModelEntry,
-  type PriceEntry,
-  type Provider,
-  type TaskTypeConfig,
-} from "@/data/schemas";
+import type { ModelEntry, PriceEntry, Provider, TaskTypeConfig } from "@/data/schemas";
 
-const modelsFile = ModelsFileSchema.parse(modelsRaw);
-const pricingFile = PricingFileSchema.parse(pricingRaw);
-const tiersFile = TiersFileSchema.parse(tiersRaw);
+const modelsFile = modelsRaw as unknown as {
+  providers: Provider[];
+  models: ModelEntry[];
+};
+const pricingFile = pricingRaw as unknown as {
+  checked_on: string;
+  prices: PriceEntry[];
+};
+const tiersFile = tiersRaw as unknown as {
+  task_types: TaskTypeConfig[];
+};
 
 export const PROVIDERS: Provider[] = modelsFile.providers;
 export const MODELS: ModelEntry[] = modelsFile.models;

@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_INTAKE_CHARS } from "@/lib/intake-schema";
+const MAX_INTAKE_CHARS = 1500;
 
 interface IntakeBoxProps {
   text: string;

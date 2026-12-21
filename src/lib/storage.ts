@@ -1,16 +1,23 @@
 import { z } from "zod";
-import { WorkloadLineInputSchema, type NormalizedWorkloadLineInput } from "@/engine/types";
+import { WorkloadLineInputSchema } from "@/engine/types";
+import {
+  STORAGE_KEY,
+  createDefaultLine,
+  createDefaultWorkspace,
+  type FieldConfidence,
+  type LineProvenance,
+  type StoredWorkspace,
+  type WorkspaceMode,
+} from "@/lib/workspace-defaults";
 
-export const STORAGE_KEY = "tokendiet:workspace:v1";
+export { STORAGE_KEY, createDefaultLine, createDefaultWorkspace };
+export type { FieldConfidence, LineProvenance, StoredWorkspace, WorkspaceMode };
 
 export const FieldConfidenceSchema = z.enum(["stated", "inferred"]);
-export type FieldConfidence = z.infer<typeof FieldConfidenceSchema>;
 
 export const LineProvenanceSchema = z.record(z.string(), FieldConfidenceSchema);
-export type LineProvenance = z.infer<typeof LineProvenanceSchema>;
 
 export const WorkspaceModeSchema = z.enum(["intake", "review", "manual", "report"]);
-export type WorkspaceMode = z.infer<typeof WorkspaceModeSchema>;
 
 export const StoredWorkspaceSchema = z.object({
   version: z.literal(1),
@@ -20,37 +27,6 @@ export const StoredWorkspaceSchema = z.object({
   provenanceByLineId: z.record(z.string(), LineProvenanceSchema).default({}),
   updatedAt: z.string(),
 });
-
-export type StoredWorkspace = z.infer<typeof StoredWorkspaceSchema>;
-
-export function createDefaultLine(index = 1): NormalizedWorkloadLineInput {
-  return {
-    id: `line-${index}`,
-    name: index === 1 ? "Customer Support Chat" : `Workload Line ${index}`,
-    modelId: "gpt-6.3-astra",
-    taskType: "support_chat",
-    requestsPerMonth: 150_000,
-    avgInputTokens: 1_500,
-    avgOutputTokens: 350,
-    cacheablePrefixShare: 0.6,
-    mustStayFrontier: false,
-    sameProviderOnly: false,
-    batchEligible: false,
-    batchableShare: 0.25,
-    committedEligible: false,
-  };
-}
-
-export function createDefaultWorkspace(): StoredWorkspace {
-  return {
-    version: 1,
-    mode: "intake",
-    intakeText: "",
-    lines: [createDefaultLine(1)],
-    provenanceByLineId: {},
-    updatedAt: new Date(0).toISOString(),
-  };
-}
 
 export function parseStoredWorkspace(raw: string | null): StoredWorkspace | null {
   if (!raw) return null;
