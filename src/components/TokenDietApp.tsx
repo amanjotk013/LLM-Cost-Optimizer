@@ -11,10 +11,12 @@ import {
   type StoredWorkspace,
 } from "@/lib/storage";
 import { Badge } from "./Badge";
+import { HeroSection } from "./HeroSection";
 import { IntakeBox } from "./IntakeBox";
 import { LeadCapturePanel } from "./LeadCapturePanel";
 import { Navbar } from "./Navbar";
 import { ReportView } from "./ReportView";
+import { StepIndicator } from "./StepIndicator";
 import { WorkloadForm } from "./WorkloadForm";
 
 interface IntakeApiResponse {
@@ -152,19 +154,12 @@ export function TokenDietApp() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar />
+      <HeroSection />
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Cut your LLM spend without guessing.
-            </h1>
-            <p className="mt-2 max-w-2xl text-base text-slate-700">
-              Model-level pricing across 6 providers, deterministic waterfall savings, and
-              workload-aware routing.
-            </p>
-          </div>
+        <StepIndicator mode={workspace.mode} />
 
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -202,25 +197,28 @@ export function TokenDietApp() {
             >
               Manual Form
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFallbackBanner(null);
-                setIntakeError(null);
-                setWorkspace({
-                  version: 1,
-                  mode: "manual",
-                  intakeText: "",
-                  lines: [createDefaultLine(1)],
-                  provenanceByLineId: {},
-                  updatedAt: new Date().toISOString(),
-                });
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-            >
-              Reset Sample
-            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFallbackBanner(null);
+              setIntakeError(null);
+              setCapReached(false);
+              setCalculationError(null);
+              setWorkspace({
+                version: 1,
+                mode: "manual",
+                intakeText: "",
+                lines: [createDefaultLine(1)],
+                provenanceByLineId: {},
+                updatedAt: new Date().toISOString(),
+              });
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          >
+            Reset Sample
+          </button>
         </div>
 
         {fallbackBanner && (
