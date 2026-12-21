@@ -57,3 +57,22 @@
 - Set environment variables in Vercel and apply `supabase/migrations/001_init.sql` to your Supabase project.
 - Deploy to Vercel (`amanjotk013/LLM-Cost-Optimizer`) and run Lighthouse mobile against the live URL to record any failing items.
 - Complete `RETRO.md` from `AI_USAGE_NOTES.md`.
+
+## Session 3 — 2026-12-21 (Phase 4: Accessibility, Edge Cases, Documentation & CI Verification)
+
+### What Shipped
+
+- **Git Identity Update**: Updated repo-local `user.email` to `amanjotkaur.87270@gmail.com` (`user.name` remains `amanjotk013`).
+- **Accessibility, Contrast & Keyboard Hardening (`25b7fe2`)**: Added skip-to-main-content link in `Navbar.tsx`, `id="main-content"` landmarks, `aria-pressed` mode toggles, WCAG AA contrast adjustments (`slate-700` / `emerald-800` / `placeholder:text-slate-500`), `focus-visible` outlines across all form controls, `src/app/robots.ts`, and a screen-reader + collapsible semantic `<table>` text alternative in `WaterfallChart.tsx`.
+- **Edge Case Fixes & Tests (`e78b9dd`)**: Hardened empty states (`WorkloadForm.tsx`, `ReportView.tsx`), finite upper bounds (`MAX_REQUESTS_PER_MONTH = 1_000_000_000`, `MAX_TOKENS_PER_REQUEST = 1_000_000`), removed-model handling (`Retired Model` badge & dropdown warning instead of crashing), Resend `{ error }` inspection with copy-link fallback warning, and `daily_cap_reached` manual-mode banner (`tests/edge-cases.test.ts`, bringing suite to `34/34` passing tests).
+- **Documentation (`7d25c6a` + root stubs)**: Rewrote `README.md` (with 5 real trade-off decisions), expanded `ARCHITECTURE.md` (with Mermaid diagram and 10,000 reports/day scaling plan), documented prompt lessons in `PROMPTS.md`, and created `RETRO.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md`, `LANDING_COPY.md`, and `METRICS.md`.
+
+### What Was Hard / Friction Points
+
+- **Lighthouse Mobile Audit**: `lighthouse` and `vercel` CLIs are not installed locally, so automated Lighthouse mobile scoring could not run locally in this environment; all semantic landmark, contrast, keyboard focus, and chart text-alternative fixes were applied directly in components and verified via `next build` and unit tests.
+- **Resend SDK Error Handling**: Initial `/api/leads` implementation wrapped `resend.emails.send` in `try/catch` without inspecting `{ error }` in the return object; updated to check `sendError` explicitly and surface a copyable `/r/[id]` link warning.
+
+### What's Next
+
+- Add production environment variables in Vercel and apply `supabase/migrations/001_init.sql`.
+- Run Lighthouse mobile against the live Vercel URL and paste scores/screenshot paths into `README.md`.

@@ -17,3 +17,9 @@ Notes on AI-assisted mistakes, tool friction, and fixes during TokenDiet develop
 2. **Next.js 16 `cacheComponents` build incompatibilities**: Added `export const runtime = "nodejs"` to `api/og/[id]/route.tsx` and un-suspended `params` access in `r/[id]/page.tsx`, both rejected by `next build` with `cacheComponents: true`. Fixed by removing `runtime` and wrapping `ReportSnapshotBody` in `<Suspense>`.
 3. **PowerShell double-quoted commit message interpolation**: Passed `"feat: add Upstash rate limits, $2 daily spend cap, and ARCHITECTURE.md"` in double quotes under PowerShell, causing `$2` to expand to empty string in commit `15ae449`. Switched to single-quoted commit strings in PowerShell.
 4. **Git author email pending**: Repo-local `user.name` is set to `amanjotk013`, while `user.email` was not yet provided by the user and still falls back to global `ahsanarshiyan2@gmail.com` until set locally.
+
+## 2026-12-21 — Session 3
+
+1. **Missed `isRemovedModel` block on first `edit_file`**: A target whitespace mismatch caused one `WorkloadForm.tsx` edit to fail while dependent edits succeeded, caught by `tsc --noEmit` (`Cannot find name 'isRemovedModel'`). Applied the missing empty-state and alert block cleanly.
+2. **Resend `{ data, error }` return convention**: Initially relied only on `try/catch` around `resend.emails.send`, missing non-throwing `{ error }` returns from the Resend SDK. Fixed and covered with a mocked Resend failure test in `tests/edge-cases.test.ts`.
+3. **Low-contrast slate placeholders & secondary labels**: Initial Tailwind classes used `placeholder:text-slate-400` and `text-slate-600` inside `slate-50`/`slate-100` surfaces; upgraded to `placeholder:text-slate-500` and `text-slate-700`/`emerald-800` for WCAG AA contrast.
