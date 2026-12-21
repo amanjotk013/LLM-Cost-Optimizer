@@ -74,12 +74,30 @@ export function WorkloadForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (lines.length === 0) return;
         onCalculate();
       }}
       className="space-y-6"
     >
+      {lines.length === 0 && (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <p className="text-sm font-medium text-slate-800">No workload lines configured yet.</p>
+          <p className="mt-1 text-xs text-slate-700">
+            Add at least one LLM workload line to estimate baseline spend and optimization savings.
+          </p>
+          <button
+            type="button"
+            onClick={addLine}
+            className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          >
+            + Add Workload Line
+          </button>
+        </div>
+      )}
+
       {lines.map((line, index) => {
         const currentModel = getCatalogModel(line.modelId);
+        const isRemovedModel = !currentModel;
         const currentProviderId = currentModel?.provider ?? PROVIDERS[0].id;
         const providerModels = getModelsForProvider(currentProviderId);
         const currentPrice = getCatalogPrice(line.modelId);
@@ -93,6 +111,15 @@ export function WorkloadForm({
             className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
             aria-label={`Workload line ${index + 1}`}
           >
+            {isRemovedModel && (
+              <div
+                role="alert"
+                className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950"
+              >
+                Model <code className="font-mono font-semibold">{line.modelId}</code> is no longer
+                in the verified pricing table. Choose an active model below before calculating.
+              </div>
+            )}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex flex-1 items-center gap-2">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-xs font-semibold text-white">
@@ -175,6 +202,11 @@ export function WorkloadForm({
                   onChange={(e) => updateLine(line.id, { modelId: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                 >
+                  {isRemovedModel && (
+                    <option value={line.modelId} disabled>
+                      {line.modelId} (removed from price table)
+                    </option>
+                  )}
                   {providerModels.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.display_name} ({m.capability_tier})
@@ -223,12 +255,16 @@ export function WorkloadForm({
                   id={`${line.id}-requests`}
                   type="number"
                   min={0}
+                  max={1000000000}
                   step={1000}
                   required
                   value={line.requestsPerMonth}
                   onChange={(e) =>
                     updateLine(line.id, {
-                      requestsPerMonth: Math.max(0, Number(e.target.value) || 0),
+                      requestsPerMonth: Math.min(
+                        1_000_000_000,
+                        Math.max(0, Number(e.target.value) || 0),
+                      ),
                     })
                   }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
@@ -256,7 +292,7 @@ export function WorkloadForm({
                   value={line.avgInputTokens}
                   onChange={(e) =>
                     updateLine(line.id, {
-                      avgInputTokens: Math.max(0, Number(e.target.value) || 0),
+                      avgInputTokens: Math.min(1_000_000, Math.max(0, Number(e.target.value) || 0)),
                     })
                   }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
@@ -284,7 +320,10 @@ export function WorkloadForm({
                   value={line.avgOutputTokens}
                   onChange={(e) =>
                     updateLine(line.id, {
-                      avgOutputTokens: Math.max(0, Number(e.target.value) || 0),
+                      avgOutputTokens: Math.min(
+                        1_000_000,
+                        Math.max(0, Number(e.target.value) || 0),
+                      ),
                     })
                   }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
@@ -412,7 +451,8 @@ export function WorkloadForm({
 
         <button
           type="submit"
-          className="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          disabled={lines.length === 0}
+          className="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitLabel}
         </button>

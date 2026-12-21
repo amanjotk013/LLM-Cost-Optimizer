@@ -1,13 +1,16 @@
 import { z } from "zod";
 import { CapabilityTier, TaskTypeIdSchema } from "@/data/schemas";
 
+export const MAX_REQUESTS_PER_MONTH = 1_000_000_000;
+export const MAX_TOKENS_PER_REQUEST = 1_000_000;
+
 export const WorkloadInputSchema = z.object({
   modelId: z.string().min(1),
   taskType: TaskTypeIdSchema,
-  requestsPerMonth: z.number().nonnegative(),
-  avgInputTokens: z.number().nonnegative(),
-  avgOutputTokens: z.number().nonnegative(),
-  cacheablePrefixShare: z.number().min(0).max(1).default(0.5),
+  requestsPerMonth: z.number().finite().nonnegative().max(MAX_REQUESTS_PER_MONTH),
+  avgInputTokens: z.number().finite().nonnegative().max(MAX_TOKENS_PER_REQUEST),
+  avgOutputTokens: z.number().finite().nonnegative().max(MAX_TOKENS_PER_REQUEST),
+  cacheablePrefixShare: z.number().finite().min(0).max(1).default(0.5),
   mustStayFrontier: z.boolean().default(false),
   sameProviderOnly: z.boolean().default(false),
   batchEligible: z.boolean().default(false),

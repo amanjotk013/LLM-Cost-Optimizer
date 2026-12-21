@@ -34,11 +34,17 @@ export function TokenDietApp() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [fallbackBanner, setFallbackBanner] = useState<string | null>(null);
+  const [capReached, setCapReached] = useState(false);
+  const [calculationError, setCalculationError] = useState<string | null>(null);
 
-  const report = useMemo(
-    () => (workspace.mode === "report" ? optimizeMultiLine(workspace.lines) : null),
-    [workspace.mode, workspace.lines],
-  );
+  const report = useMemo(() => {
+    if (workspace.mode !== "report") return null;
+    try {
+      return optimizeMultiLine(workspace.lines);
+    } catch {
+      return null;
+    }
+  }, [workspace.mode, workspace.lines]);
 
   useEffect(() => {
     const restored = loadWorkspaceFromStorage();
@@ -62,11 +68,26 @@ export function TokenDietApp() {
 
   const handleCalculate = () => {
     setFallbackBanner(null);
-    setWorkspace((prev) => ({
-      ...prev,
-      mode: "report",
-      updatedAt: new Date().toISOString(),
-    }));
+    setCalculationError(null);
+    try {
+      optimizeMultiLine(workspace.lines);
+      setWorkspace((prev) => ({
+        ...prev,
+        mode: "report",
+        updatedAt: new Date().toISOString(),
+      }));
+    } catch (err) {
+      setCalculationError(
+        err instanceof Error
+          ? err.message
+          : "One or more workload lines reference an unavailable model or invalid value.",
+      );
+      setWorkspace((prev) => ({
+        ...prev,
+        mode: "manual",
+        updatedAt: new Date().toISOString(),
+      }));
+    }
   };
 
   const handleIntakeSubmit = async () => {
@@ -101,6 +122,9 @@ export function TokenDietApp() {
       }
 
       if (data.fallbackToManual) {
+        if (data.reason === "daily_cap_reached") {
+          setCapReached(true);
+        }
         setFallbackBanner(
           data.message ?? "Switched to manual mode. Your original description is preserved below.",
         );
@@ -201,16 +225,31 @@ export function TokenDietApp() {
 
         {fallbackBanner && (
           <div
-            role="status"
+            role={capReached ? "alert" : "status"}
             className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
           >
+            {capReached && (
+              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-amber-900">
+                Daily AI Spend Cap Reached — Manual Mode Active
+              </p>
+            )}
             <p className="font-semibold">{fallbackBanner}</p>
             {workspace.intakeText && (
-              <p className="mt-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700">
+              <p className="mt-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-xs text-slate-800">
                 <span className="font-semibold">Your preserved description:</span>{" "}
                 {workspace.intakeText}
               </p>
             )}
+          </div>
+        )}
+
+        {calculationError && (
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+          >
+            <p className="font-semibold">Could not calculate optimization report</p>
+            <p className="mt-1 text-xs">{calculationError}</p>
           </div>
         )}
 

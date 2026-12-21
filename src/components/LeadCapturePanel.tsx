@@ -22,10 +22,13 @@ export function LeadCapturePanel({ lines, report }: LeadCapturePanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
+  const [deliveryWarning, setDeliveryWarning] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setDeliveryWarning(null);
     setSubmitting(true);
 
     try {
@@ -47,6 +50,7 @@ export function LeadCapturePanel({ lines, report }: LeadCapturePanelProps) {
         error?: string;
         reportUrl?: string | null;
         emailSent?: boolean;
+        warning?: string | null;
       };
 
       if (!res.ok) {
@@ -56,6 +60,7 @@ export function LeadCapturePanel({ lines, report }: LeadCapturePanelProps) {
 
       setSubmittedUrl(data.reportUrl ?? "/");
       setEmailSent(Boolean(data.emailSent));
+      setDeliveryWarning(data.warning ?? null);
     } catch {
       setError("Network error submitting your request.");
     } finally {
@@ -128,24 +133,43 @@ export function LeadCapturePanel({ lines, report }: LeadCapturePanelProps) {
         <h3 className="text-base font-bold text-slate-900">
           {isEfficientAlert ? "Tell me when prices drop" : "Email & Save Shareable Report Link"}
         </h3>
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-slate-700">
           {isEfficientAlert
             ? "Get a single notification when verified rates change for your current models."
             : "Generates an immutable public snapshot (/r/[id]) with zero email or company info exposed."}
         </p>
 
         {submittedUrl ? (
-          <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+          <div
+            className={`mt-4 rounded-lg border p-4 text-sm ${
+              emailSent
+                ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                : "border-amber-300 bg-amber-50 text-amber-950"
+            }`}
+          >
             <p className="font-semibold">
-              {emailSent ? "Report link sent to your inbox!" : "Report snapshot saved!"}
+              {emailSent
+                ? "Report link sent to your inbox!"
+                : deliveryWarning || "Report snapshot saved!"}
             </p>
             {submittedUrl !== "/" && (
-              <p className="mt-1 font-mono text-xs">
-                Public link:{" "}
-                <a href={submittedUrl} className="font-semibold text-emerald-800 underline">
+              <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs">
+                <span>Public link:</span>
+                <a href={submittedUrl} className="font-semibold text-emerald-900 underline">
                   {submittedUrl}
                 </a>
-              </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const full = `${window.location.origin}${submittedUrl}`;
+                    void navigator.clipboard?.writeText(full);
+                    setCopied(true);
+                  }}
+                  className="rounded border border-slate-300 bg-white px-2.5 py-1 font-sans text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                >
+                  {copied ? "Copied" : "Copy Link"}
+                </button>
+              </div>
             )}
           </div>
         ) : (

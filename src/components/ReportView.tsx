@@ -92,6 +92,13 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
       <section aria-label="Per-line breakdown" className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900">Per-Line Breakdown & Top-3 Comparison</h2>
 
+        {report.lines.length === 0 && (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-700">
+            No workload lines were included in this report. Add a workload line to see per-line
+            recommendations and model comparisons.
+          </div>
+        )}
+
         {report.lines.map((line) => {
           const currentModel = getCatalogModel(line.result.input.modelId);
           const taskLabel =
@@ -107,6 +114,7 @@ export function ReportView({ report, onEdit, afterResultsSlot }: ReportViewProps
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-slate-900">{line.name}</h3>
                     <Badge variant="neutral">{taskLabel}</Badge>
+                    {!currentModel && <Badge variant="amber">Retired Model</Badge>}
                     {line.result.input.mustStayFrontier && (
                       <Badge variant="indigo">Frontier Locked</Badge>
                     )}

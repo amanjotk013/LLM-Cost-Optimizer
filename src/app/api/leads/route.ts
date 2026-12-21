@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
   const reportUrl = reportPath ? `${origin}${reportPath}` : origin;
 
   let emailSent = false;
+  let emailWarning: string | null = null;
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail = process.env.RESEND_FROM_EMAIL?.trim();
 
@@ -110,16 +111,28 @@ export async function POST(req: NextRequest) {
           ? `<p>Thanks for running a TokenDiet audit.</p><p>We'll notify you when verified provider prices drop for your stack.</p>${reportPath ? `<p>View your snapshot anytime: <a href="${reportUrl}">${reportUrl}</a></p>` : ""}`
           : `<p>Your TokenDiet optimization report is ready.</p><p>View and share your public snapshot (no email or company info is shown on the report page):</p><p><a href="${reportUrl}">${reportUrl}</a></p>`;
 
-      await resend.emails.send({
+      const { error: sendError } = await resend.emails.send({
         from: fromEmail,
         to: data.email,
         subject,
         html,
       });
-      emailSent = true;
+
+      if (sendError) {
+        emailSent = false;
+        emailWarning =
+          "Your report snapshot was saved, but email delivery failed. Copy your public link below.";
+      } else {
+        emailSent = true;
+      }
     } catch {
       emailSent = false;
+      emailWarning =
+        "Your report snapshot was saved, but email delivery failed. Copy your public link below.";
     }
+  } else {
+    emailWarning =
+      "Your report snapshot was saved (email delivery is not configured). Copy your public link below.";
   }
 
   return NextResponse.json({
@@ -127,5 +140,6 @@ export async function POST(req: NextRequest) {
     reportId,
     reportUrl: reportPath,
     emailSent,
+    warning: emailWarning,
   });
 }
